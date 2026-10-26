@@ -1,6 +1,6 @@
 # When the Camera Lies: Progress Log
 
-Last updated: 2026-10-27
+Last updated: 2026-10-27 (through Milestone 5)
 
 **How to read this log**
 
@@ -50,7 +50,7 @@ Run scripts from the project root with `python -m scripts.<name>` (not `python s
 | `tests/unit/test_incident_engine.py` | ✅ | ⬜ | lifecycle, dedup, blip, re-trigger, absorption, unique IDs |
 | `tests/unit/test_reports.py` | ✅ | ⬜ | 5 sections for every category, category-specific content |
 | `tests/fault_injection/test_end_to_end_incidents.py` | ✅ | ⬜ | each fault gives exactly 1 resolved incident |
-| Full suite `pytest -q` | ✅ | ⬜ | **66 passed** |
+| Full suite `pytest -q` | ✅ | ⬜ | 66 passed at the end of M4 (83 now, see M5) |
 | `python -m scripts.run_fault_scenarios` | ✅ | ⬜ | table below |
 | `python -m scripts.demo_report` | ✅ | ⬜ | prints a darkness report |
 
@@ -67,6 +67,22 @@ Run scripts from the project root with `python -m scripts.<name>` (not `python s
 | darken_x0.2_5s | yes | 0.6 | BRIGHTNESS_LOW | 0 | IMAGE_BRIGHTNESS_DEGRADED (RESOLVED) |
 | darken_x0.6_5s | **no** | none | none | 0 | none |
 | blur_k15_5s | yes | 0.6 | BLUR_SUSPECTED | 0 | IMAGE_BLUR_SUSPECTED (RESOLVED) |
+
+## Milestone 5: structured logging and SQLite persistence (new)
+
+| Item | Claude ran | You ran | Result |
+|---|---|---|---|
+| `tests/unit/test_logging.py` | ✅ | ⬜ | JSON fields, URL-credential and secret-key redaction, ring buffer, transition logs tagged with incident id |
+| `tests/unit/test_storage.py` | ✅ | ⬜ | round-trip, re-save updates (no duplicates), run-scoped IDs, filters, report export, file persistence, error handling |
+| `tests/integration/test_persistence_pipeline.py` | ✅ | ⬜ | fault -> engine -> logs -> reports -> SQLite -> query |
+| Full suite `pytest -q` | ✅ | ⬜ | **83 passed** |
+| `python -m scripts.demo_persist` | ✅ | ⬜ | wrote `data/incidents.db` and a markdown report, printed log excerpts |
+
+Notes on M5:
+- Log `ts` is real wall-clock time of the replay; the `at_ts` field inside the context is the simulated video timeline. They differ for simulated runs.
+- Redaction is pattern-based (URL credentials and key names like password/token/api_key). It will not catch a secret pasted into free text with no recognisable pattern.
+- Loaded incidents are read-only snapshots (transient engine state is not stored).
+- Found while writing tests: one of my own assertions ended in `or True` and could never fail. Replaced with a real check.
 
 ## Honest reading of these results
 
@@ -89,8 +105,8 @@ Run scripts from the project root with `python -m scripts.<name>` (not `python s
 
 ## Pending (not built)
 
-1. ⏳ SQLite persistence of incidents and reports (and globally unique IDs)
-2. ⏳ Structured logging and log excerpts attached to incidents
+1. ✅ (done in M5) SQLite persistence, run-scoped unique IDs, structured logging, log excerpts
+2. ⏳ Logging of monitor-level events (stream/quality observations) and handling of malformed input; file/console log setup for a long-running app
 3. ⏳ Real-footage run through `VideoFileSource` + threshold selection and evaluation method
 4. ⏳ YOLO detector wrapper plus inference health (latency, availability) and CPU/memory resource monitoring
 5. ⏳ Detection evaluation with an independently labelled set (precision, recall, F1)
@@ -104,5 +120,5 @@ Run scripts from the project root with `python -m scripts.<name>` (not `python s
 ## Your action items
 
 1. Run the environment check on your laptop and paste the output.
-2. Run `pytest -q`, `python -m scripts.run_fault_scenarios` and `python -m scripts.demo_report` there.
+2. Run `pytest -q`, `python -m scripts.run_fault_scenarios`, `python -m scripts.demo_report` and `python -m scripts.demo_persist` there.
 3. Replace ⬜ with 🧑 only for what you actually ran.

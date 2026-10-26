@@ -22,10 +22,12 @@ that outage, not a separate incident.
 IDs are sequential per engine (INC-0001...). Persistence (later) will need
 globally unique IDs.
 """
+import logging
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional
 
+from app.logging_setup import log_event
 from app.monitoring.stream_health import Observation
 
 
@@ -96,11 +98,21 @@ class Incident:
 
 
 class IncidentEngine:
-    def __init__(self, config: EngineConfig = EngineConfig(), simulated: bool = False) -> None:
+    def __init__(self, config: EngineConfig = EngineConfig(), simulated: bool = False,
+                 logger: Optional[logging.Logger] = None) -> None:
         self.config = config
         self.simulated = simulated
+        self.logger = logger
         self.incidents: list[Incident] = []
         self._n = 0
+
+    def _log_new(self, inc: Incident, from_idx: int) -> None:
+        if self.logger is None:
+            return
+        for ts, state in inc.transitions[from_idx:]:
+            log_event(self.logger, logging.INFO, f"{inc.category} -> {state.value}",
+                      incident_id=inc.id, source=inc.source, category=inc.category,
+                      severity=inc.severity, at_ts=ts, simulated=inc.simulated)
 
     def _open(self, source: str, category: str) -> Optional[Incident]:
         for inc in self.incidents:
@@ -119,6 +131,7 @@ class IncidentEngine:
         for inc in self.incidents:
             if inc.state is State.RESOLVED:
                 continue
+            n0 = len(inc.transitions)
             inactive = self._inactive_since(inc, cfg)
             if inc.state is State.DETECTED and now >= inc.start_ts + cfg.confirm_s \
                     and (inactive is None or inactive > inc.start_ts + cfg.confirm_s):
@@ -132,6 +145,7 @@ class IncidentEngine:
                     and now >= inc.recovering_since + cfg.recovery_s:
                 inc.resolved_ts = inc.recovering_since + cfg.recovery_s
                 inc._go(State.RESOLVED, inc.resolved_ts)
+            self._log_new(inc, n0)
 
     def ingest(self, obs: Observation, source: str = "cam0") -> Optional[Incident]:
         """Feed one observation. Call ``advance(obs.ts)`` first."""
@@ -147,6 +161,7 @@ class IncidentEngine:
         category, is_state, severity = TRIGGERS[obs.kind]
         absorber = ABSORBED_BY.get(obs.kind)
         inc = (absorber and self._open(source, absorber)) or self._open(source, category)
+        n0 = len(inc.transitions) if inc is not None else 0
         if inc is None:
             self._n += 1
             # Quality observations are confirmed after a persistence window; the
@@ -163,6 +178,7 @@ class IncidentEngine:
         inc.last_event_ts = obs.ts
         if is_state:
             inc.active_states.add(obs.kind)
+        self._log_new(inc, n0)
         return inc
 
     def _clear_target(self, clear_kind: str, source: str) -> Optional[Incident]:
