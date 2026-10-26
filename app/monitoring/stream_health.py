@@ -73,15 +73,19 @@ class StreamHealthMonitor:
                 obs.append(Observation("FRAME_GAP", frame.recv_ts, frame.index,
                                        {"interval_s": round(interval, 3)}))
         self._last_recv = frame.recv_ts
-        self._stalled = False
+        if self._stalled:
+            self._stalled = False
+            obs.append(Observation("STREAM_RESUMED", frame.recv_ts, frame.index, {}))
 
         latency = frame.recv_ts - frame.frame_ts
         if latency > cfg.latency_threshold_s and not self._high_latency:
             self._high_latency = True
             obs.append(Observation("FRAME_LATENCY_HIGH", frame.recv_ts, frame.index,
                                    {"latency_s": round(latency, 3)}))
-        elif latency <= cfg.latency_threshold_s:
+        elif latency <= cfg.latency_threshold_s and self._high_latency:
             self._high_latency = False
+            obs.append(Observation("FRAME_LATENCY_NORMAL", frame.recv_ts, frame.index,
+                                   {"latency_s": round(latency, 3)}))
 
         if self._last_image is not None and self._last_image.shape == frame.image.shape \
                 and np.array_equal(self._last_image, frame.image):
@@ -92,7 +96,9 @@ class StreamHealthMonitor:
                                        {"identical_run": self._same_run + 1}))
         else:
             self._same_run = 0
-            self._frozen_flagged = False
+            if self._frozen_flagged:
+                self._frozen_flagged = False
+                obs.append(Observation("FROZEN_CLEARED", frame.recv_ts, frame.index, {}))
         self._last_image = frame.image
         return obs
 

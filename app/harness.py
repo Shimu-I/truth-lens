@@ -7,6 +7,7 @@ the watchdog on a timer thread.
 from dataclasses import dataclass
 
 from app.monitoring.faults import FaultSpec, inject
+from app.monitoring.quality_monitor import QualityConfig, QualityMonitor
 from app.monitoring.source import SyntheticSource
 from app.monitoring.stream_health import Observation, StreamHealthConfig, StreamHealthMonitor
 
@@ -15,6 +16,8 @@ EXPECTED_KINDS: dict[str, set[str]] = {
     "stop": {"STREAM_STALLED"},
     "freeze": {"FROZEN_FRAMES"},
     "delay": {"FRAME_GAP", "FRAME_LATENCY_HIGH"},
+    "darken": {"BRIGHTNESS_LOW"},
+    "blur": {"BLUR_SUSPECTED"},
 }
 
 
@@ -37,8 +40,10 @@ class ScenarioResult:
 
 def run_scenario(name: str, faults: list[FaultSpec], source: SyntheticSource,
                  config: StreamHealthConfig, grace_s: float = 2.0,
-                 watchdog_period_s: float = 0.25) -> ScenarioResult:
+                 watchdog_period_s: float = 0.25,
+                 quality_config: QualityConfig = QualityConfig()) -> ScenarioResult:
     monitor = StreamHealthMonitor(config)
+    quality = QualityMonitor(quality_config)
     obs: list[Observation] = []
     next_tick = watchdog_period_s
 
@@ -51,6 +56,7 @@ def run_scenario(name: str, faults: list[FaultSpec], source: SyntheticSource,
     for frame in inject(source.frames(), faults):
         tick_until(frame.recv_ts)
         obs.extend(monitor.update(frame))
+        obs.extend(quality.update(frame))
     tick_until(source.duration_s)
 
     results: list[FaultResult] = []
