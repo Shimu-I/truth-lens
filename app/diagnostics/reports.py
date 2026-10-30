@@ -11,6 +11,8 @@ from app.diagnostics.incidents import Incident, State
 
 STREAM_CATEGORIES = {"STREAM_UNAVAILABLE", "FRAME_DELIVERY_DELAY", "POSSIBLE_FROZEN_STREAM"}
 IMAGE_CATEGORIES = {"IMAGE_BRIGHTNESS_DEGRADED", "IMAGE_BLUR_SUSPECTED"}
+INFERENCE_CATEGORIES = {"INFERENCE_SERVICE_UNAVAILABLE", "INFERENCE_LATENCY_ELEVATED",
+                        "RESOURCE_PRESSURE"}
 
 # category -> (leading hypothesis, alternatives, missing evidence, next test)
 RULES: dict[str, tuple[str, list[str], list[str], str]] = {
@@ -42,7 +44,7 @@ RULES: dict[str, tuple[str, list[str], list[str], str]] = {
         ["A legitimate change such as night, lights switched off, or a closed shutter.",
          "Camera auto-exposure or IR-cut change.",
          "Baseline captured under unusual lighting."],
-        ["Whether the detector's output actually changed (inference not monitored yet).",
+        ["Whether the detector's output actually changed (needs ground-truth evaluation).",
          "Independent labels showing objects were present during the incident."],
         "Replay this period through the detector with ground-truth labels, and "
         "view saved frames from before and during."),
@@ -52,9 +54,32 @@ RULES: dict[str, tuple[str, list[str], list[str], str]] = {
         ["A less-textured scene; Laplacian variance depends on scene content.",
          "Heavy compression or lower stream bitrate.",
          "Baseline captured on an unusually sharp or noisy scene."],
-        ["Whether the detector's output actually changed (inference not monitored yet).",
+        ["Whether the detector's output actually changed (needs ground-truth evaluation).",
          "A human check of saved frames."],
         "Compare saved frames before and during the incident, and check lens and focus."),
+    "INFERENCE_SERVICE_UNAVAILABLE": (
+        "The detector raised errors on consecutive calls (crashed, unloaded or misconfigured).",
+        ["Out-of-memory or resource exhaustion in the detector process.",
+         "A bad input frame repeatedly breaking inference.",
+         "Model file or dependency problem after a restart or update."],
+        ["The detector's own error log and stack trace.",
+         "Whether the failures depend on the frame content."],
+        "Run the detector once on a known-good test image to separate a broken service "
+        "from a bad input, then read the detector logs."),
+    "INFERENCE_LATENCY_ELEVATED": (
+        "Inference calls became slower than the configured threshold for several consecutive frames.",
+        ["CPU contention from another process.", "Thermal throttling or power-saving mode.",
+         "Larger or more complex input than usual.", "Detector warming up or swapping memory."],
+        ["System CPU and memory at the time (check any RESOURCE_PRESSURE incident).",
+         "Whether latency scales with the number of detections."],
+        "Benchmark the detector on a fixed image now and compare with the baseline latency "
+        "while watching CPU load."),
+    "RESOURCE_PRESSURE": (
+        "System CPU or memory stayed above the configured limit for a sustained period.",
+        ["A non-pipeline process consumed the resources.",
+         "A leak or backlog inside the pipeline.", "A short-lived legitimate burst (e.g. an update)."],
+        ["Per-process breakdown of usage.", "Whether pipeline latency was actually affected."],
+        "List top processes by CPU and memory, and compare with inference latency over the same period."),
 }
 
 
@@ -88,7 +113,8 @@ def _overlaps(a: Incident, b: Incident) -> bool:
     return a.start_ts <= b_end and b.start_ts <= a_end
 
 
-def generate_report(incident: Incident, all_incidents: list[Incident]) -> DiagnosticReport:
+def generate_report(incident: Incident, all_incidents: list[Incident],
+                    inference_monitored: bool = False) -> DiagnosticReport:
     if incident.category not in RULES:
         raise ValueError(f"no diagnostic rule for category {incident.category}")
     hyp, alts, missing, nxt = RULES[incident.category]
@@ -128,8 +154,23 @@ def generate_report(incident: Incident, all_incidents: list[Incident]) -> Diagno
                      + (", ".join(o.category for o in image_others) if image_others else "none")
                      + ".")
 
-    facts.append("Inference health and detections were NOT monitored; nothing here "
-                 "shows whether detection accuracy changed.")
+    inference_others = [o for o in others if o.category in INFERENCE_CATEGORIES]
+    if incident.category in INFERENCE_CATEGORIES:
+        facts.append("Overlapping inference/resource incidents: "
+                     + (", ".join(o.category for o in inference_others) or "none")
+                     + "; overlapping stream incidents: "
+                     + (", ".join(o.category for o in stream_others) or "none") + ".")
+    if inference_monitored:
+        if incident.category not in INFERENCE_CATEGORIES:
+            facts.append("Inference service stayed healthy during this incident (no "
+                         "inference/resource incident overlapped)." if not inference_others
+                         else "Inference/resource problems overlapped: "
+                         + ", ".join(o.category for o in inference_others) + ".")
+        facts.append("Detection accuracy was NOT evaluated; this needs independently "
+                     "labelled data. A healthy detector can still be wrong.")
+    else:
+        facts.append("Inference health and detections were NOT monitored; nothing here "
+                     "shows whether detection accuracy changed.")
 
     if incident.state is State.RESOLVED:
         recovery = (f"Recovery verified at t={incident.resolved_ts:.2f}s: no outstanding "

@@ -20,6 +20,9 @@ SCENARIOS = {
     "darken_x0.2_5s": [FaultSpec("darken", 10, 15, 0.2)],
     "darken_x0.6_5s": [FaultSpec("darken", 10, 15, 0.6)],
     "blur_k15_5s": [FaultSpec("blur", 10, 15, 15)],
+    "inference_fail_5s": [FaultSpec("inference_fail", 10, 15)],
+    "inference_slow_1s": [FaultSpec("inference_slow", 10, 15, 1.0)],
+    "resource_cpu98_10s": [FaultSpec("resource_pressure", 10, 20, 98.0)],
 }
 
 
@@ -28,7 +31,8 @@ def main() -> None:
     print(f"{'scenario':24} {'detected':9} {'delay_s':8} {'kind':20} "
           f"{'false_alarms':13} incidents (final state)")
     for name, faults in SCENARIOS.items():
-        r = run_scenario(name, faults, SyntheticSource(fps=15.0, duration_s=DURATION), cfg)
+        r = run_scenario(name, faults, SyntheticSource(fps=15.0, duration_s=DURATION), cfg,
+                         inference=True)
         engine = IncidentEngine(EngineConfig(), simulated=True)
         engine.process(r.observations, end_ts=DURATION + 10)
         inc = ", ".join(f"{i.category}({i.state.value})" for i in engine.incidents) or "none"

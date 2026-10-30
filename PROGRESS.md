@@ -1,6 +1,6 @@
 # When the Camera Lies: Progress Log
 
-Last updated: 2026-10-27 (through Milestone 5)
+Last updated: 2026-10-27 (through Milestone 6)
 
 **How to read this log**
 
@@ -67,6 +67,9 @@ Run scripts from the project root with `python -m scripts.<name>` (not `python s
 | darken_x0.2_5s | yes | 0.6 | BRIGHTNESS_LOW | 0 | IMAGE_BRIGHTNESS_DEGRADED (RESOLVED) |
 | darken_x0.6_5s | **no** | none | none | 0 | none |
 | blur_k15_5s | yes | 0.6 | BLUR_SUSPECTED | 0 | IMAGE_BLUR_SUSPECTED (RESOLVED) |
+| inference_fail_5s (M6) | yes | 0.133 | INFERENCE_SERVICE_DOWN | 0 | INFERENCE_SERVICE_UNAVAILABLE (RESOLVED) |
+| inference_slow_1s (M6) | yes | 0.133 | INFERENCE_LATENCY_HIGH | 0 | INFERENCE_LATENCY_ELEVATED (RESOLVED) |
+| resource_cpu98_10s (M6) | yes | 4.0 | RESOURCE_HIGH | 0 | RESOURCE_PRESSURE (RESOLVED) |
 
 ## Milestone 5: structured logging and SQLite persistence (new)
 
@@ -84,6 +87,28 @@ Notes on M5:
 - Loaded incidents are read-only snapshots (transient engine state is not stored).
 - Found while writing tests: one of my own assertions ended in `or True` and could never fail. Replaced with a real check.
 
+## Milestone 6: detector interface, inference health, resource monitoring (new)
+
+| Item | Claude ran | You ran | Result |
+|---|---|---|---|
+| Install ultralytics + torch, download `yolo11n.pt` (5.6 MB) | ✅ | ⬜ | OK in my workspace. The PyTorch CPU index was blocked (403) by my network; the plain PyPI build (CUDA wheel, ~GBs) installed and runs on CPU. **On your laptop prefer the CPU wheel: `pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu`** |
+| `tests/unit/test_inference_health.py` | ✅ | ⬜ | quiet scene is not a fault, down/recovered, isolated failures ignored, error text redacted, latency persistence + hysteresis |
+| `tests/unit/test_resources.py` | ✅ | ⬜ | persistence, hysteresis, memory vs CPU, real psutil sampler |
+| `tests/fault_injection/test_inference_scenarios.py` | ✅ | ⬜ | 3 new faults: 1 resolved incident each, 0 false alarms, no confusion with stream/image incidents |
+| `tests/integration/test_yolo_real.py` (REAL model) | ✅ | ⬜ | finds `person` in `data/bus.jpg`; missing model raises `DetectorError`; black frame gives 0 detections and is not a failure |
+| Full suite `pytest -q` | ✅ | ⬜ | **116 passed** |
+
+Measured on my workspace, real YOLO11n, CPU, 1080x810 image, `imgsz=640`, 25 calls (a measurement, **not a benchmark**): p95 94.9 ms, mean 119.2 ms.
+The mean is inflated by the first call (1315 ms model warm-up). Hardware: 2 vCPU cloud container, x86_64, torch 2.14.1, ultralytics 8.4.190. Your Ryzen 5 will differ; run it yourself.
+
+Notes on M6:
+- The inference and resource faults are **simulated**: the fake detector uses virtual-time latency, and the CPU-pressure scenario feeds synthetic samples. Nothing actually burned CPU or killed a process. A real restart/crash test is still pending.
+- Resource monitoring is system-wide psutil data (noisy over short windows), not per-process.
+- Zero detections is deliberately **not** treated as a failure; the health monitor judges the service only.
+- Reports for image incidents now state whether inference stayed healthy, and always say detection **accuracy was not evaluated**.
+- The harness previously counted a late "cleared" observation as a false alarm; it now counts only unmatched triggers.
+- Frigate's own stats/events are NOT used yet. Latency here is measured by this app around the call.
+
 ## Honest reading of these results
 
 - One run per scenario on a synthetic source: a smoke result, **not a benchmark**. No repeated trials, no confidence intervals, no CPU/memory numbers.
@@ -94,7 +119,7 @@ Notes on M5:
 - The baseline is the first 30 frames and assumes they are healthy. It does not adapt to day/night.
 - The watchdog runs on a virtual clock; a real deployment needs a timer thread (not built).
 - Frozen detection relies on byte-identical frames (limits documented in `stream_health.py`).
-- Reports state that inference and detection were **not monitored**; they say nothing about detection accuracy.
+- Reports say nothing about detection accuracy; they only state whether the inference service looked healthy (when run with inference monitoring).
 - A bug found while running: the incident start time was the confirmation time, not the onset. Fixed (66 tests pass after the fix).
 
 ## Not run / not verified
@@ -108,17 +133,17 @@ Notes on M5:
 1. ✅ (done in M5) SQLite persistence, run-scoped unique IDs, structured logging, log excerpts
 2. ⏳ Logging of monitor-level events (stream/quality observations) and handling of malformed input; file/console log setup for a long-running app
 3. ⏳ Real-footage run through `VideoFileSource` + threshold selection and evaluation method
-4. ⏳ YOLO detector wrapper plus inference health (latency, availability) and CPU/memory resource monitoring
+4. ✅ (done in M6) YOLO wrapper, inference health, resource monitoring. Still pending: wiring the detector into a live loop over a real video, and per-process resource data
 5. ⏳ Detection evaluation with an independently labelled set (precision, recall, F1)
 6. ⏳ Benchmark protocol and measurements (repeated trials, false-alarm rate over a defined duration, overhead)
 7. ⏳ Image samples saved as evidence; retention policy
 8. ⏳ FastAPI backend and the 5-section UI (UI/UX spec first)
-9. ⏳ Remaining fault types: duplicate/delayed events, inference restart, CPU/memory pressure
+9. ⏳ Remaining fault types: duplicate/delayed events, a real inference-process restart, real (not synthetic) CPU/memory pressure
 10. ⏳ Docker Compose, then Frigate / go2rtc / MQTT / RTSP (version-pinned docs check first)
 11. ⏳ Troubleshooting guide, README, screenshots, demo video
 
 ## Your action items
 
 1. Run the environment check on your laptop and paste the output.
-2. Run `pytest -q`, `python -m scripts.run_fault_scenarios`, `python -m scripts.demo_report` and `python -m scripts.demo_persist` there.
+2. Run `pytest -q`, `python -m scripts.run_fault_scenarios`, `python -m scripts.demo_report` and `python -m scripts.demo_persist` there. The YOLO tests skip themselves until you add `models/yolo11n.pt` and `data/bus.jpg`.
 3. Replace ⬜ with 🧑 only for what you actually ran.

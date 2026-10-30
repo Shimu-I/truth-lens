@@ -11,7 +11,11 @@ import numpy as np
 
 from app.monitoring.source import Frame
 
-FAULT_KINDS = {"interruption", "stop", "freeze", "delay", "darken", "blur"}
+# Frame-level faults are applied by inject(); the last three are applied elsewhere:
+# inference_fail / inference_slow by FaultyDetector, resource_pressure by feeding the
+# resource monitor synthetic samples (nothing is actually burned on the CPU).
+FAULT_KINDS = {"interruption", "stop", "freeze", "delay", "darken", "blur",
+               "inference_fail", "inference_slow", "resource_pressure"}
 
 
 @dataclass(frozen=True)
@@ -29,6 +33,29 @@ class FaultSpec:
 
     def active(self, ts: float) -> bool:
         return self.start <= ts < self.end
+
+
+class FaultyDetector:
+    """Wraps a detector and misbehaves during scheduled windows (SIMULATED).
+
+    The caller sets ``now`` (source-timeline seconds) before each call.
+    inference_fail: raises DetectorError. inference_slow: advances the virtual
+    clock by ``param`` seconds before running the real detector.
+    """
+
+    def __init__(self, inner, faults: list[FaultSpec], clock) -> None:
+        self.inner, self.faults, self.clock = inner, faults, clock
+        self.now = 0.0
+
+    def detect(self, image):
+        from app.monitoring.detector import DetectorError
+        for f in self.faults:
+            if f.active(self.now):
+                if f.kind == "inference_fail":
+                    raise DetectorError("injected failure")
+                if f.kind == "inference_slow":
+                    self.clock.advance(f.param)
+        return self.inner.detect(image)
 
 
 def inject(frames: Iterable[Frame], faults: list[FaultSpec]) -> Iterator[Frame]:
