@@ -1,6 +1,6 @@
 # When the Camera Lies: Progress Log
 
-Last updated: 2026-10-27 (through Milestone 6)
+Last updated: 2026-10-31 (through Milestone 6)
 
 **How to read this log**
 
