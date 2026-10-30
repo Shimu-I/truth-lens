@@ -1,6 +1,6 @@
 # When the Camera Lies: Progress Log
 
-Last updated: 2026-10-31 (through Milestone 6)
+Last updated: 2026-10-31 (through Milestone 7)
 
 **How to read this log**
 
@@ -109,6 +109,31 @@ Notes on M6:
 - The harness previously counted a late "cleared" observation as a false alarm; it now counts only unmatched triggers.
 - Frigate's own stats/events are NOT used yet. Latency here is measured by this app around the call.
 
+## Milestone 7: benchmark protocol and harness (new)
+
+| Item | Claude ran | You ran | Result |
+|---|---|---|---|
+| `docs/benchmark_protocol.md` (written before running) | ✅ | n/a | metrics, definitions, trial design, limits |
+| `tests/unit/test_benchmark_stats.py` | ✅ | ⬜ | percentile, summaries, trial aggregation |
+| Full suite `pytest -q` | ✅ | ⬜ | **121 passed** |
+| `python -m evaluation.benchmark` | ✅ | ⬜ | took about 3 min on my 2-vCPU workspace; writes `evaluation/results/results.json` and `results.md` |
+
+Headline results (full table in `evaluation/results/results.md`; SIMULATED faults, SYNTHETIC frames, virtual clock, N=10 per scenario):
+- All 9 fault scenarios detected 10/10, each giving exactly one incident of the expected category; the 8 faults that end were resolved 10/10; 0 alarms inside fault runs.
+- Detection delay medians: inference faults 0.13 s, frozen 0.53 s, quality faults 0.60 s, delivery delay 1.0 s, stall 2.05 s, CPU pressure 4.4 s.
+- Fault-free: 20 runs, 800 simulated seconds, **0 false alarms**.
+- Brightness sweep: factors 0.8, 0.7, 0.6 not detected; 0.5, 0.4, 0.3, 0.2 detected (10/10).
+- Overhead (real timing): stream+quality monitoring 1.7 ms/frame at 640x360, 7.0 ms at 1280x720. YOLO11n on CPU: mean 81.7 ms, p95 94.6 ms (30 calls, one 1080x810 image). Monitoring is about 2% of YOLO latency at 640x360 on my machine.
+
+What these numbers do NOT show:
+- Spread between trials is tiny because time is virtual; it is not real-world jitter.
+- Recovery latency (about 6 s) is `quiet_s + recovery_s` by construction, not an independent measurement.
+- 0 false alarms on synthetic noise says nothing about a real camera.
+- The 0.5 sweep row is detected only because 8-bit rounding makes the ratio 0.498 (I checked this); it marks the threshold boundary, not a margin. 0.5 to 0.6 was not tested.
+- N=10, so p95 is about the max. No confidence intervals.
+- Thresholds were chosen before the run and were not tuned or evaluated on real footage.
+- Whole-process CPU/memory over a long run was not measured.
+
 ## Honest reading of these results
 
 - One run per scenario on a synthetic source: a smoke result, **not a benchmark**. No repeated trials, no confidence intervals, no CPU/memory numbers.
@@ -134,8 +159,8 @@ Notes on M6:
 2. ⏳ Logging of monitor-level events (stream/quality observations) and handling of malformed input; file/console log setup for a long-running app
 3. ⏳ Real-footage run through `VideoFileSource` + threshold selection and evaluation method
 4. ✅ (done in M6) YOLO wrapper, inference health, resource monitoring. Still pending: wiring the detector into a live loop over a real video, and per-process resource data
-5. ⏳ Detection evaluation with an independently labelled set (precision, recall, F1)
-6. ⏳ Benchmark protocol and measurements (repeated trials, false-alarm rate over a defined duration, overhead)
+5. ⏳ Detection evaluation with an independently labelled set (precision, recall, F1). **Blocked on your choice of dataset (see below)**
+6. ✅ (done in M7, synthetic only) Benchmark protocol, repeated trials, false-alarm rate, overhead. Still pending: the same on real footage, long-run CPU/memory, and a real-clock end-to-end latency test
 7. ⏳ Image samples saved as evidence; retention policy
 8. ⏳ FastAPI backend and the 5-section UI (UI/UX spec first)
 9. ⏳ Remaining fault types: duplicate/delayed events, a real inference-process restart, real (not synthetic) CPU/memory pressure
@@ -146,4 +171,6 @@ Notes on M6:
 
 1. Run the environment check on your laptop and paste the output.
 2. Run `pytest -q`, `python -m scripts.run_fault_scenarios`, `python -m scripts.demo_report` and `python -m scripts.demo_persist` there. The YOLO tests skip themselves until you add `models/yolo11n.pt` and `data/bus.jpg`.
-3. Replace ⬜ with 🧑 only for what you actually ran.
+3. Run `python -m evaluation.benchmark` on your laptop (about 3 minutes) and compare with mine. The overhead table will differ.
+4. Replace ⬜ with 🧑 only for what you actually ran.
+5. Decide the detection-evaluation dataset: you label a small image set by hand, or I source a clearly licensed one (e.g. a small COCO subset).
