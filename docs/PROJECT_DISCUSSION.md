@@ -1,208 +1,198 @@
-# When the Camera Lies: Project Discussion
+# When the Camera Lies: project discussion
 
-Status of this document: written 2026-11-03, after Milestone 8. Facts about what is built come from
-`PROGRESS.md`. Nothing here has been validated on a real camera or on your laptop yet; that is stated
-where it matters.
+Status as of 2026-11-04 (through Milestone 8). Companion to `PROGRESS.md`, which is the
+detailed log of what has and has not been run.
 
 ---
 
 ## 1. The business question
 
-> **At any moment, can we trust what our camera-based AI is telling us, and if we can't, how quickly
-> can we find out why and prove it is fixed?**
+> **At any moment, can we trust what our camera-based AI is telling us, and when we can't,
+> how quickly do we find out, why, and whether it is fixed?**
 
-A camera-based AI system (people counting, intrusion alerts, safety-zone detection, stock monitoring)
-fails in a particularly expensive way: **it fails silently.** The dashboard is green, the process is
-running, and no alerts fire, yet:
+A deployed vision system fails quietly. A camera can stay "online" while its image is dark,
+blurred or frozen. A detector can be running but slow, or crashed. And "no detections"
+looks identical whether the scene is empty or the system is blind. Ordinary monitoring
+answers *"is the service up?"*. The business needs the answer to *"is the system actually seeing
+and judging reliably?"*
 
-- the stream froze ten minutes ago and the "empty scene" is a stale picture;
-- the lens is dirty or the lights went out, so the model is looking at mush;
-- the detector is running 10 times slower and events arrive too late to act on;
-- the detector crashed and nothing is being analysed.
+### Decisions this should support
 
-The absence of an alert is then mistaken for the absence of an event. That is the real business risk:
-**false assurance.**
+| Who | Decision | What they need from the system |
+|---|---|---|
+| Operator / on-call engineer | Is this alarm real? Where do I look first? | An incident with evidence, ranked hypotheses, and a next test |
+| Team lead | Can this camera's output be trusted for automation right now, or do we fall back to manual checks? | A health verdict split into infrastructure, input quality and prediction correctness |
+| Maintainer | Did the fix work? | Recovery verified against explicit criteria, not "the service restarted" |
+| Reviewer / auditor | What happened last Tuesday? | A stored, reproducible incident history |
 
-### Who has this problem, and what decision does the tool support
-
-| Person | Decision the tool helps with |
-|---|---|
-| Operations / facility owner | "Can I rely on the system tonight, or do I need a human on watch?" |
-| Maintenance / IT | "Which camera needs a visit, and is it a cable, a lens, or a software problem?" |
-| CV / ML engineer | "Did the model get worse, or is the input the problem? What do I test next?" |
-| Compliance / management | "Show me evidence the system was working during that incident window." |
-
-### What it is not claiming
-
-- It does **not** prove that detections are correct. Operational health and prediction correctness are
-  kept separate on purpose (see the three questions below).
-- It does **not** find the root cause with certainty. Each report gives a leading hypothesis,
-  alternatives, what evidence is missing, and the next test to run.
-- A quiet scene (no detections) is **not** treated as a failure.
-
-### The three questions the system keeps apart
+### The three sub-questions the design keeps separate
 
 1. **Is the infrastructure working?** Frames arriving, detector responding.
-2. **Is the input suitable?** Not frozen, not dark, not blurred.
-3. **Are the predictions correct?** Only answerable against independent ground truth.
+2. **Is the input suitable?** Not too dark, blurred or frozen.
+3. **Are the predictions correct?** Needs independent ground truth; a healthy system can still be wrong.
 
-A healthy stream does not guarantee good images, good images do not guarantee correct predictions,
-and no detections does not mean failure. Most monitoring tools answer only the first question.
+Treating these as one number ("health score") is the mistake the project is built to avoid.
 
-### How value would be measured (you fill in the inputs)
+### What we claim and don't claim
 
-I have no cost data for any business and will not invent any. The framework is:
-
-- **Detection delay:** how long a failure goes unnoticed today vs with the monitor (measured).
-- **Silent-failure exposure:** hours per month a camera is "up" but unusable (measure in a pilot).
-- **Troubleshooting time:** minutes from "something's wrong" to "know which layer failed" (measure with and without reports).
-- **False-alarm cost:** alerts per week that waste someone's time (measured on real footage, not yet).
-
-Value only exists if the first three go down without the fourth going up. That is a pilot question,
-not something this repository can claim today.
+- **Value hypotheses (not yet tested on a real deployment):** shorter time to notice silent failures,
+  shorter time to diagnose them, fewer cases of false confidence from "no detections", an audit trail.
+- **Evidence so far:** only simulated. No real-camera pilot, no user study, no cost data.
+  We do not claim savings, uptime improvements or fewer incidents.
+- It does not eliminate failures or find every root cause. Diagnoses are hypotheses with
+  stated alternatives and missing evidence.
 
 ---
 
-## 2. Is this new?
+## 2. What the project is
 
-Parts of it exist already. Frigate has camera and detector statistics and an FFmpeg watchdog.
-Prometheus/Grafana handle metrics, Uptime Kuma handles availability, and commercial video-quality
-tools exist. I have **not** done a formal product or literature review, so no novelty claim is made.
+A Python diagnostic layer around a camera-plus-detector pipeline. It:
 
-The defensible contribution is the **combination**, engineered and measured:
+1. Watches stream, image-quality, inference and resource signals and emits timestamped **observations**.
+2. Groups observations into **incidents** with a lifecycle (detected, investigating, recovering, resolved)
+   and de-duplicates a continuing failure.
+3. Produces a rule-based **diagnostic report**: observed facts, leading hypothesis, alternatives,
+   missing evidence, next recommended test.
+4. **Verifies recovery** (condition cleared and stayed clear for a window).
+5. Stores everything in SQLite with structured logs and supports filtering.
+6. Tests itself with a **fault-injection harness** and reports detection delay and false-alarm rate.
 
-- evidence-structured diagnosis (facts / hypothesis / alternatives / missing evidence / next test);
-- recovery **verified against criteria**, not "service restarted";
-- a **fault-injection harness** that measures detection delay and false alarms, since most monitors
-  never test themselves;
-- separation of health, input suitability, and prediction correctness.
+It is **not** a new object detector, an NVR, a replacement for Frigate, or a general dashboard.
+No face recognition, no identity tracking, no LLM-written diagnoses, no Kubernetes.
 
 ---
 
-## 3. Where the project is now
+## 3. Where the project stands
 
-### Built and tested in my cloud workspace (137 tests passing; not yet run by you)
-
-| Area | What exists |
+| Area | State |
 |---|---|
-| Stream health | Frame gaps, stalls, latency, frozen-frame heuristic, resolution change, watchdog |
-| Image quality | Brightness and blur monitors with warm-up baseline, persistence, hysteresis |
-| Inference health | Detector interface, YOLO11n adapter, failure and latency monitoring |
-| Resources | CPU/memory sampling and pressure detection (system-wide) |
-| Incident engine | Dedup, lifecycle (detected / investigating / recovering / resolved), recovery verification |
-| Reports | Rule-based, five sections, different content per incident type, simulated faults labelled |
-| Storage and logs | SQLite with filters and report export, structured JSON logs with secret redaction |
-| Fault injection | Interruption, stop, freeze, delay, darken, blur, inference fail/slow, CPU pressure |
-| Benchmark | Written protocol, 10 trials per fault, false-alarm run, threshold sweep, overhead timing |
-| Detector evaluation | Written protocol, IoU matching, P/R/F1, bootstrap intervals, dark/blur conditions |
+| Stream health (gaps, stalls, frozen, latency, resolution) | Built, tested on synthetic frames |
+| Image quality (brightness, blur, hysteresis, persistence) | Built, tested on synthetic frames |
+| Inference health (latency, availability) + resource monitor | Built; real YOLO11n tested on CPU; faults simulated |
+| Incident engine + lifecycle + recovery verification | Built, unit and fault-injection tested |
+| Evidence-based reports (5 sections) | Built for 8 incident categories |
+| SQLite + structured logging with redaction | Built, tested |
+| Fault injection + benchmark | Built; run once, **synthetic only** |
+| Detection evaluation | Built; run on a **leaky** dataset (see below) |
+| Web UI, API | **Not started** |
+| Frigate / go2rtc / MQTT / RTSP / Docker | **Not started** |
+| Real-footage validation, threshold tuning | **Not done** |
+| README, screenshots, demo video | **Not done** |
 
-### What the evidence says so far (with its limits)
+137 automated tests pass in my cloud workspace. **None of it has been run on your laptop yet.**
 
-- All 9 simulated fault types were detected 10/10, each as one incident, with 0 false alarms on 800
-  simulated seconds. **This is synthetic video with a virtual clock.** It shows the logic works as
-  designed, not that it works on a real camera.
-- Monitoring costs about 1.7 ms per frame at 640x360 against about 82 ms for YOLO11n on my 2-vCPU
-  workspace (about 2%). Your laptop will differ.
-- On a leaky dataset (the model trained on those images), heavy blur reduced F1 from 0.59 to 0.25,
-  while moderate darkening changed nothing. That is a hint that **a brightness alert does not
-  automatically mean worse detection**, which is exactly why reports hedge. It is not yet a finding.
+### What has been measured (all with caveats)
 
-### Not built
+- Simulated faults were detected 10/10 per scenario, one correct incident each; delays from 0.13 s
+  (inference faults) to about 4.4 s (CPU pressure). Time is virtual, so spread is not real jitter.
+- 0 false alarms in 800 simulated seconds on synthetic noise. This says nothing about a real camera.
+- Monitoring cost about 1.7 ms/frame at 640x360 versus about 82 ms for YOLO11n on CPU, on my 2-vCPU
+  workspace. Your laptop will differ.
+- Detector F1 was unchanged under moderate darkening but fell clearly under strong blur. The dataset
+  overlaps the model's training data, so absolute numbers are optimistic.
 
-Web interface and API, live video loop, real-footage tuning, RTSP, Frigate/MQTT integration, Docker
-Compose, held-out detector evaluation, zone-entry events, README, troubleshooting guide, demo.
+Full numbers and caveats: `evaluation/results/results.md`, `evaluation/results/detection.md`.
 
 ---
 
-## 4. How far can we go
+## 4. Direction
 
-| Stage | Description | Realistic here? | What it needs |
+The honest order of work is **make the claims true on real data first, then add surface area.**
+
+| Phase | Goal | Main work | Done when |
 |---|---|---|---|
-| **A. Portfolio project** | Everything in your brief, finished and honest | **Yes, the target** | UI, live loop, real footage, README, demo |
-| **B. Single-site pilot** | One real camera (or a few) on a real network, run for weeks | **Yes, if you have a camera or footage source** | RTSP input, real thresholds, held-out evaluation, a place to run it |
-| **C. Small deployable product** | Several cameras, alert routing, config UI, packaging | Partly | Notifications, auth, robustness, upgrade path, support story |
-| **D. Beyond** | Adaptive baselines (day/night), drift detection, learned anomaly detection, fleet view | Research-grade | Real data in volume. Only worth it if simple rules are shown to fail |
+| A. Make the core real | Move from synthetic to real evidence | Live loop running detector and all monitors over a real video; your own footage; held-out evaluation; tune thresholds on dev footage, report on separate footage; drift-tolerant baseline | Monitors run end to end on real video; false-alarm rate measured on at least several hours of real footage; thresholds justified |
+| B. Make it usable | Investigation workflow | UI/UX spec first, then FastAPI plus a small UI: overview, incident timeline, investigation page, performance page, config | A fault triggered live appears in the UI with evidence and recovery state |
+| C. Make it deployable | Reproducible setup and integrations | Docker Compose; RTSP source; Frigate/MQTT adapter after reading the pinned version's real schemas | `docker compose up` works on a clean machine; integration tests with their prerequisites documented |
+| D. Make it presentable | Portfolio package | README, architecture diagram, screenshots, short demo, troubleshooting guide, limitations | A stranger can reproduce a failure and read the report |
 
-Recommendation: finish **A**, then do a short **B** on any real camera you can get (even a phone
-streaming over RTSP). A real-footage run is the single biggest credibility upgrade, because every number
-today is synthetic.
+Phases B and C are independent once A is stable; B gives the most visible progress per hour.
 
-### Hard limits (so nobody over-promises)
+### Open decisions for you
 
-- Cannot guarantee detection correctness; needs labelled data to measure.
-- Cannot identify root cause with certainty; reports are hypotheses.
-- Brightness/blur thresholds are untuned and the baseline assumes the first 30 frames are healthy; real
-  scenes with day/night or auto-exposure need adaptive baselines.
-- Frozen detection relies on sensor noise being present in normal video; a camera that re-encodes a stuck
-  frame with fresh noise would evade it.
-- One CPU laptop is the target. Multiple high-resolution streams are not assumed.
-- No facial recognition or identity tracking; out of scope by design.
+1. **Footage:** can you record or obtain a few hours of real video (a phone on a desk or window is
+   enough)? This unlocks Phase A and is the single biggest credibility upgrade.
+2. **Held-out evaluation:** download COCO val2017 yourself, or label your own frames?
+3. **Next step:** UI first (visible) or live video loop first (more rigorous)?
+4. **Frigate:** is it a requirement or optional? It adds real complexity (version-pinned schemas, a
+   supported-detector constraint) and the project is complete without it.
 
 ---
 
-## 5. Feature list and status
+## 5. How far can this go?
 
-| # | Feature (from the brief) | Status |
+| Level | What it means | Realistic here? |
 |---|---|---|
-| 1 | Camera stream health monitor | Built; file/synthetic only, no RTSP |
-| 2 | Image quality analysis | Built; synthetic only, thresholds untuned |
-| 3 | AI inference health monitor | Built; Frigate metrics not used yet |
-| 4 | Incident detection engine | Built |
-| 5 | Evidence-based diagnostic reports | Built (rule-based) |
-| 6 | Incident history and investigation | Storage and filters built; no UI, no image samples yet |
-| 7 | Fault injection | 9 of the brief's 10 scenarios built; duplicate events not built; some are simulated, not real crashes |
-| 8 | Detection reliability evaluation | Built on a leaky dataset; held-out run pending |
-| 9 | Performance benchmarking | Built and run on synthetic data; not on your laptop |
-| 10 | Logging and troubleshooting | Logging built; troubleshooting guide pending |
-| 11 | Docker and deployment | Not started |
-| UI | 5-section interface | Not started; spec not written |
+| **Portfolio-grade** | Working end to end on real footage, measured honestly, documented limits, clean repo, demo | **Yes.** This is the target. Phases A to D |
+| **Pilot-grade** | Runs against one real camera for weeks, with real false-alarm and miss data, alerting, retention, auth | Possible as an extension; needs a real camera, time, and alert delivery. Not started |
+| **Production-grade** | Multi-camera, high availability, security review, support, SLAs | **Not claimed.** Out of scope for one student on one laptop |
+
+Hardware reality: the target is one prerecorded video, then one live stream, on a CPU laptop (Ryzen 5,
+16 GB, no GPU). Multiple high-resolution streams are not assumed; the limit will be measured, not guessed.
+
+### Natural extensions (only after the core is evaluated)
+
+- Drift-aware baselines (day/night) and simple statistical anomaly detection, **if** the fixed-threshold
+  baseline shows concrete limits.
+- Alert delivery (email, webhook, MQTT) with deduplication.
+- Per-process resource data; real crash/restart tests.
+- Obstruction detection beyond brightness and blur (honestly labelled as partial).
+- Zone-entry event evaluation with an explicit annotation protocol.
+- Raspberry Pi guide, documented as expectations unless actually tested.
 
 ---
 
-## 6. Proposed direction (next steps)
+## 6. How this differs from existing tools
 
-1. **UI/UX spec, then API and interface** (overview, incident timeline, investigation, performance, config).
-   Gives you something visual to check and demo.
-2. **Live loop**: one process that reads a video, runs detector and monitors together, writes incidents to SQLite.
-3. **Real footage run**: record or source a clip, tune thresholds on a dev part, evaluate on a held-out part,
-   report real false-alarm behaviour.
-4. **Held-out detector evaluation** (COCO val2017 or your own labelled clips) to remove the leakage caveat.
-5. **RTSP input**, then **Docker Compose**, then **Frigate/MQTT** (only after checking the pinned versions' real
-   interfaces; I will not assume an arbitrary detector service can replace Frigate's detector).
-6. **README, troubleshooting guide, screenshots, short demo video.**
+I have **not done a formal product or literature review**, so there is no novelty claim.
+
+Existing tools already cover parts of the space: Frigate has detector and camera stats and a stream
+watchdog; Prometheus and Grafana cover metrics and alerting; Uptime Kuma covers availability;
+commercial video-quality and VMS products exist.
+
+The defensible contribution is the **combination** and the engineering discipline:
+
+- Evidence-structured diagnosis (facts, hypothesis, alternatives, missing evidence, next test).
+- Explicit separation of infrastructure, input suitability and prediction correctness.
+- Recovery verified by criteria.
+- A fault-injection harness that measures the monitor itself (detection delay, false alarms) instead of assuming it works.
+
+A real novelty claim would need a literature and product comparison first.
 
 ---
 
-## 7. Risks
+## 7. How we will know it works
 
-| Risk | Why it matters | Mitigation |
+| Question | Measure | Status |
 |---|---|---|
-| Everything validated on synthetic data | Real cameras behave differently | Real-footage run is the top priority |
-| Nothing run on your laptop yet | "Works in the cloud" is not "works for you" | You run the tests and benchmark; log tracks it |
-| Dataset leakage in detector evaluation | Optimistic numbers | Held-out set; leakage warnings already in the report |
-| Over-claiming | Hurts credibility in an interview | Every report and README section states limits |
-| Scope creep | Eleven features can become eleven shallow ones | Scope sentence below; defer integrations |
-
-**Scope sentence:** *A Python tool that watches a video-analytics pipeline, detects a defined set of
-injected and natural failures, explains them with structured evidence, and verifies recovery, with
-measured detection delay and false-alarm rate.*
+| Does it detect real failures? | Recall and detection delay per fault, repeated trials, on real footage | Synthetic only |
+| Does it cry wolf? | False alarms per hour of real fault-free footage | Synthetic only (0 in 800 s) |
+| Does it explain correctly? | Reports match known injected causes; reviewer check | Rule coverage tested, no human review |
+| Is recovery really verified? | Resolved only after a clean window; re-trigger returns to investigating | Unit tested |
+| What does it cost? | ms/frame, CPU, memory, versus detector | Partial; long-run CPU/memory not measured |
+| Does the detector degrade under bad input? | Precision/recall/F1 by condition on labelled data | Done on leaky data |
 
 ---
 
-## 8. Decisions needed from you
+## 8. Risks and known weaknesses
 
-1. Do you have access to a real camera, or should I treat a phone stream or recorded clips as the "real" source?
-2. For a held-out detector evaluation: download COCO val2017 yourself, or provide your own footage?
-3. UI first, or live loop and real footage first?
-4. Is Frigate integration important for your goal (portfolio claim), or is the standalone tool enough?
+- **Synthetic-to-real gap.** Most results come from synthetic frames and virtual time. This is the biggest risk.
+- **Baseline assumption.** Quality baselines come from the first 30 frames and assume a healthy start; no day/night adaptation.
+- **Untuned thresholds.** Chosen by reasoning, not evaluated on real data (the brightness sweep only confirms the threshold is applied).
+- **Frozen-stream heuristic** relies on sensor noise; heavy denoising or re-encoding can defeat it.
+- **Clock limits.** Latency uses receive time against the frame's own time; on real cameras those clocks may be unsynchronised.
+- **Evaluation leakage.** The detector was pretrained on the images used for evaluation.
+- **Integration risk.** Frigate's detector interface and event schemas are version-specific and must be read from the pinned version's docs before any code is written.
+- **Not verified on your hardware.**
 
 ---
 
-## 9. How to talk about it in an interview
+## 9. How to explain it in an interview
 
-- Lead with the business question: **silent failure and false assurance**, not "I built a dashboard".
-- Show the three-question separation and why zero detections is not a fault.
-- Show the benchmark protocol written **before** the results, and the leakage caveat you caught yourself.
-- Be specific about limits: synthetic data, untuned thresholds, hypotheses not diagnoses.
-- Have one concrete story: the brightness sweep where 0.5 looked "detected" only because 8-bit rounding put the
-  ratio at 0.498, which is a boundary and not a margin.
+- *Problem:* silent failures in vision pipelines; "online" is not "seeing".
+- *Idea:* split health into infrastructure, input quality and prediction correctness; never merge them.
+- *Engineering:* observations versus incidents; persistence plus hysteresis to avoid flapping; one incident per
+  continuing failure; recovery verified by a clean window; reports that state what is not known.
+- *Evidence:* a fault-injection harness with a written protocol, repeated trials, and honest caveats.
+- *Limits you can state unprompted:* synthetic data, leaked evaluation set, untuned thresholds, virtual time.
+  Naming these yourself is the strongest signal of rigour.
