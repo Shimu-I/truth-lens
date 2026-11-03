@@ -67,6 +67,11 @@ class YoloDetector:
             raise DetectorError(f"cannot load model {model_path!r}: {e}") from e
         self.conf, self.imgsz = conf, imgsz
 
+    @property
+    def names(self) -> dict[int, str]:
+        """Class id -> label name of the loaded model."""
+        return dict(self._model.names)
+
     def detect(self, image: np.ndarray) -> list[Detection]:
         try:
             result = self._model.predict(image, conf=self.conf, imgsz=self.imgsz,

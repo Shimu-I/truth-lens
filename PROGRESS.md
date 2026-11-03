@@ -1,6 +1,6 @@
 # When the Camera Lies: Progress Log
 
-Last updated: 2026-10-31 (through Milestone 7)
+Last updated: 2026-11-03 (through Milestone 8)
 
 **How to read this log**
 
@@ -15,6 +15,22 @@ Important: "Claude ran" was on a different machine from yours (2 CPU cores, 7.8 
 Python 3.13.17, opencv-python-headless 5.0.0.93, numpy 2.5.4, pytest 9.1.1).
 Nothing below counts as verified on **your** laptop until you tick the "You ran" column.
 Run scripts from the project root with `python -m scripts.<name>` (not `python scripts/<name>.py`).
+
+## Status at a glance
+
+| Milestone | Built | Tested by Claude (cloud) | Run by you (laptop) |
+|---|---|---|---|
+| M1 quality metrics, video probe | ✅ | ✅ | ⬜ |
+| M2 stream health, fault injection | ✅ | ✅ | ⬜ |
+| M3 brightness/blur monitor | ✅ | ✅ | ⬜ |
+| M4 incident engine, diagnostic reports | ✅ | ✅ | ⬜ |
+| M5 logging, SQLite | ✅ | ✅ | ⬜ |
+| M6 detector, inference + resource monitors | ✅ | ✅ | ⬜ |
+| M7 benchmark protocol + run (synthetic) | ✅ | ✅ | ⬜ |
+| M8 detection evaluation (leaky dataset) | ✅ | ✅ | ⬜ |
+| Web UI / API, Docker, Frigate/MQTT/RTSP, README, demo | ⏳ | ⏳ | ⏳ |
+
+Automated tests: **137 passing in my workspace**. Passing on your laptop: **unknown, nobody has run them there.**
 
 ---
 
@@ -134,6 +150,36 @@ What these numbers do NOT show:
 - Thresholds were chosen before the run and were not tuned or evaluated on real footage.
 - Whole-process CPU/memory over a long run was not measured.
 
+## Milestone 8: detection reliability evaluation (new)
+
+| Item | Claude ran | You ran | Result |
+|---|---|---|---|
+| `docs/detection_eval_protocol.md` (written before running) | ✅ | n/a | data, split, matching, metrics, conditions, limits |
+| Download `coco128` (128 images, COCO labels) | ✅ | ⬜ | OK. COCO val2017 was **unreachable** from my network |
+| `tests/unit/test_detection_metrics.py` | ✅ | ⬜ | 14 passed: IoU, matching, duplicates, wrong class, P/R/F1, bootstrap, split, label parsing |
+| `tests/integration/test_detection_eval_smoke.py` (real model + data) | ✅ | ⬜ | 2 passed; skips itself if weights or dataset are absent |
+| Full suite `pytest -q` | ✅ | ⬜ | **137 passed** |
+| `python -m evaluation.detection_eval` | ✅ | ⬜ | about 2.5 min on my 2 vCPU workspace; writes `evaluation/results/detection.json` and `detection.md` |
+
+Results (96 eval images, 729 ground-truth boxes, YOLO11n, conf 0.25 chosen on the 32 dev images, IoU 0.5; full table in `evaluation/results/detection.md`):
+
+| Condition | Precision | Recall | F1 (95% CI) |
+|---|---|---|---|
+| clean | 0.737 | 0.497 | 0.593 (0.531-0.653) |
+| darken x0.3 | 0.771 | 0.481 | 0.593 (0.531-0.656) |
+| darken x0.15 | 0.764 | 0.409 | 0.533 (0.466-0.596) |
+| blur k15 | 0.726 | 0.339 | 0.462 (0.399-0.523) |
+| blur k31 | 0.638 | 0.155 | 0.249 (0.192-0.303) |
+
+What this does and does not show:
+- **Leakage: `coco128` is a subset of COCO train2017, which YOLO11n trained on.** Absolute numbers are optimistic and are NOT real-world accuracy. Only compare conditions with each other, and even that trend may be understated.
+- Moderate darkening (x0.5, x0.3) left F1 unchanged. The x0.15 drop (0.593 to 0.533) has overlapping confidence intervals with clean, so it is suggestive, **not established**; a paired test on the same images is not built.
+- Blur at k15 and k31 gave clear drops (intervals do not overlap clean's). Blur kernel size depends on image resolution; these images are about 640 px, unlike the 160x120 synthetic frames in the monitor tests, so "k15" does not mean the same thing in both places.
+- Link to the project's thesis: a brightness incident (the monitor fires below 0.5 of baseline) did not coincide with worse detection until darkening was severe. This supports the report wording that darkness is a *plausible* but unproven cause. It rests on synthetic, noise-free darkening and on leaked images, so it is a hint only.
+- Low overall recall is mostly small objects. In an ad-hoc check (rough, **not in the repo**) 376 of the 729 eval boxes covered under 1% of the image, with about 27% recall on them versus about 86% on large objects. I also checked that class names map correctly (person dominates both ground truth and detections).
+- Synthetic degradations are not real low light (no sensor noise, different tone curves).
+- Zone-entry events, video behaviour and tracking are not evaluated.
+
 ## Honest reading of these results
 
 - One run per scenario on a synthetic source: a smoke result, **not a benchmark**. No repeated trials, no confidence intervals, no CPU/memory numbers.
@@ -159,7 +205,7 @@ What these numbers do NOT show:
 2. ⏳ Logging of monitor-level events (stream/quality observations) and handling of malformed input; file/console log setup for a long-running app
 3. ⏳ Real-footage run through `VideoFileSource` + threshold selection and evaluation method
 4. ✅ (done in M6) YOLO wrapper, inference health, resource monitoring. Still pending: wiring the detector into a live loop over a real video, and per-process resource data
-5. ⏳ Detection evaluation with an independently labelled set (precision, recall, F1). **Blocked on your choice of dataset (see below)**
+5. 🟡 Detection evaluation: done on `coco128` but **leaky** (see M8). Pending: a held-out set (COCO val2017 or your own footage), a paired bootstrap for condition comparisons, zone-entry events
 6. ✅ (done in M7, synthetic only) Benchmark protocol, repeated trials, false-alarm rate, overhead. Still pending: the same on real footage, long-run CPU/memory, and a real-clock end-to-end latency test
 7. ⏳ Image samples saved as evidence; retention policy
 8. ⏳ FastAPI backend and the 5-section UI (UI/UX spec first)
@@ -173,4 +219,5 @@ What these numbers do NOT show:
 2. Run `pytest -q`, `python -m scripts.run_fault_scenarios`, `python -m scripts.demo_report` and `python -m scripts.demo_persist` there. The YOLO tests skip themselves until you add `models/yolo11n.pt` and `data/bus.jpg`.
 3. Run `python -m evaluation.benchmark` on your laptop (about 3 minutes) and compare with mine. The overhead table will differ.
 4. Replace ⬜ with 🧑 only for what you actually ran.
-5. Decide the detection-evaluation dataset: you label a small image set by hand, or I source a clearly licensed one (e.g. a small COCO subset).
+5. For a non-leaky evaluation, either download COCO val2017 yourself (I could not from my network) or give me footage and I will set up an annotation protocol. I used `coco128` meanwhile.
+6. Run `python -m evaluation.detection_eval` on your laptop after downloading `coco128` (steps in `docs/detection_eval_protocol.md` and the smoke test header).
