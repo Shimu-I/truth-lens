@@ -48,7 +48,9 @@ def _obs_from(d: dict) -> Observation:
 class IncidentStore:
     def __init__(self, path: str = ":memory:") -> None:
         try:
-            self._db = sqlite3.connect(path)
+            # check_same_thread=False: the live pipeline writes from its main and watchdog
+            # threads, but only while holding its own lock, so access is serialised.
+            self._db = sqlite3.connect(path, check_same_thread=False)
             self._db.row_factory = sqlite3.Row
             self._db.executescript(SCHEMA)
         except sqlite3.Error as e:

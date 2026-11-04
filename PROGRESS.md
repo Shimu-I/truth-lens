@@ -1,6 +1,6 @@
 # When the Camera Lies: Progress Log
 
-Last updated: 2026-11-03 (through Milestone 8)
+Last updated: 2026-11-04 (through Milestone 9)
 
 **How to read this log**
 
@@ -28,6 +28,7 @@ Run scripts from the project root with `python -m scripts.<name>` (not `python s
 | M6 detector, inference + resource monitors | ✅ | ✅ | ⬜ |
 | M7 benchmark protocol + run (synthetic) | ✅ | ✅ | ⬜ |
 | M8 detection evaluation (leaky dataset) | ✅ | ✅ | ⬜ |
+| M9 live pipeline + CLI runner (video files, paced real-time) | ✅ | ✅ | ⬜ |
 | Web UI / API, Docker, Frigate/MQTT/RTSP, README, demo | ⏳ | ⏳ | ⏳ |
 
 Automated tests: **137 passing in my workspace**. Passing on your laptop: **unknown, nobody has run them there.**
@@ -180,6 +181,35 @@ What this does and does not show:
 - Synthetic degradations are not real low light (no sensor noise, different tone curves).
 - Zone-entry events, video behaviour and tracking are not evaluated.
 
+## Milestone 9: live pipeline and CLI runner (new)
+
+| Item | Claude ran | You ran | Result |
+|---|---|---|---|
+| `app/runner.py` MonitoringPipeline: all monitors + engine + live SQLite flush, watchdog thread | ✅ | ⬜ | built |
+| `tests/unit/test_runner.py` | ✅ | ⬜ | 10 passed: clean run, darkness stored with report, stop found by watchdog, `detect_every`, failing detector, resource pressure, **storage failure does not stop monitoring** |
+| `tests/integration/test_runner_e2e.py` | ✅ | ⬜ | 5 passed on real mp4 files, incl. a **real-time (about 8 s) test of the watchdog thread** and CLI error codes |
+| Full suite `pytest -q` | ✅ | ⬜ | **152 passed** |
+| `python -m scripts.make_sample_video data/demo_40s.mp4 40 15` | ✅ | ⬜ | 600-frame synthetic video |
+| `python -m app.run --source data/demo_40s.mp4 --inject darken:10:15:0.2 --inject freeze:22:27` (unpaced) | ✅ | ⬜ | both faults found and RESOLVED, 0 store errors |
+| `python -m app.run --source data/demo_40s.mp4 --paced --detector yolo --detect-every 3 --inject darken:10:15:0.2 --inject interruption:22:27` | ✅ | ⬜ | see below |
+
+Real-time run with real YOLO (one run, **synthetic video, SIMULATED faults**, my 2-vCPU workspace):
+- Wall time 39.9 s for a 40 s video, so the pipeline kept up. 525 frames (75 dropped by the interruption), 175 inference calls (every 3rd frame), mean 87.0 ms, p95 104.7 ms, 0 failed.
+- Incidents: IMAGE_BRIGHTNESS_DEGRADED (RESOLVED) and STREAM_UNAVAILABLE (RESOLVED, found by the watchdog **thread** during real elapsed time).
+
+What went wrong first, and what it taught:
+- My first real-time run took 99 s for a 40 s video. The first YOLO call took about 14.6 s, so the pipeline fell 14.6 s behind. The monitor correctly raised a FRAME_DELIVERY_DELAY incident, and because the pipeline was catching up (decoding without sleeping) the injected interruption produced no real-time gap and was correctly NOT reported as a stall.
+- I could not reproduce the 14.6 s: measured separately, the first call took about 1.4 s. **I do not know why that run was slow**; it may be environment-specific.
+- Fix: the CLI now warms the detector up before streaming (warm-up excluded from monitoring). Even 1.4 s would otherwise trip the latency monitor on the first frame.
+
+Limits and caveats of M9:
+- Incident times are on the **receive clock**. If the pipeline falls behind, they diverge from the video's own timeline (that is why the first run reported the brightness fault at about 19.7 s, not 10 s).
+- In unpaced mode time is virtual; it is a fast replay, not a real-time test. Resource samples there are real machine readings taken at virtual-time intervals.
+- Sources: video files only. RTSP/live cameras are not implemented. One camera per run.
+- The `--inject` faults are frame-level only (`interruption, stop, freeze, delay, darken, blur`). Inference and CPU faults remain simulated in the benchmark harness, not available in the CLI.
+- 15 fps, 160x120 to 640x360 synthetic video only. No real footage yet.
+- The paced test takes about 8 s of real time and may be sensitive to a very busy machine (it checks 4.5 s < stall time < 6.5 s).
+
 ## Honest reading of these results
 
 - One run per scenario on a synthetic source: a smoke result, **not a benchmark**. No repeated trials, no confidence intervals, no CPU/memory numbers.
@@ -204,7 +234,7 @@ What this does and does not show:
 1. ✅ (done in M5) SQLite persistence, run-scoped unique IDs, structured logging, log excerpts
 2. ⏳ Logging of monitor-level events (stream/quality observations) and handling of malformed input; file/console log setup for a long-running app
 3. ⏳ Real-footage run through `VideoFileSource` + threshold selection and evaluation method
-4. ✅ (done in M6) YOLO wrapper, inference health, resource monitoring. Still pending: wiring the detector into a live loop over a real video, and per-process resource data
+4. ✅ (M6, M9) YOLO wrapper, inference health, resource monitoring, wired into a live loop over video files. Still pending: RTSP/live camera source, per-process resource data
 5. 🟡 Detection evaluation: done on `coco128` but **leaky** (see M8). Pending: a held-out set (COCO val2017 or your own footage), a paired bootstrap for condition comparisons, zone-entry events
 6. ✅ (done in M7, synthetic only) Benchmark protocol, repeated trials, false-alarm rate, overhead. Still pending: the same on real footage, long-run CPU/memory, and a real-clock end-to-end latency test
 7. ⏳ Image samples saved as evidence; retention policy
@@ -217,7 +247,8 @@ What this does and does not show:
 
 1. Run the environment check on your laptop and paste the output.
 2. Run `pytest -q`, `python -m scripts.run_fault_scenarios`, `python -m scripts.demo_report` and `python -m scripts.demo_persist` there. The YOLO tests skip themselves until you add `models/yolo11n.pt` and `data/bus.jpg`.
-3. Run `python -m evaluation.benchmark` on your laptop (about 3 minutes) and compare with mine. The overhead table will differ.
+3. Try the runner on your laptop: `python -m scripts.make_sample_video data/demo_40s.mp4 40 15`, then `python -m app.run --source data/demo_40s.mp4 --inject darken:10:15:0.2`. If you have any real video, run it with no `--inject` and tell me what incidents appear.
+3b. Run `python -m evaluation.benchmark` on your laptop (about 3 minutes) and compare with mine. The overhead table will differ.
 4. Replace ⬜ with 🧑 only for what you actually ran.
 5. For a non-leaky evaluation, either download COCO val2017 yourself (I could not from my network) or give me footage and I will set up an annotation protocol. I used `coco128` meanwhile.
 6. Run `python -m evaluation.detection_eval` on your laptop after downloading `coco128` (steps in `docs/detection_eval_protocol.md` and the smoke test header).

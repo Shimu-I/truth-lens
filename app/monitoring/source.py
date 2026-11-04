@@ -33,6 +33,23 @@ class VideoFileSource:
     def __init__(self, path: str, paced: bool = False) -> None:
         self.path = path
         self.paced = paced
+        self.t0: float | None = None   # monotonic epoch of recv_ts once frames() starts
+
+    def info(self) -> tuple[float, float]:
+        """(fps, duration_s) from container metadata. Raises SourceError if unreadable.
+
+        Duration comes from the reported frame count, which some containers get wrong.
+        """
+        cap = cv2.VideoCapture(self.path)
+        try:
+            if not cap.isOpened():
+                raise SourceError(f"cannot open video: {self.path}")
+            fps = cap.get(cv2.CAP_PROP_FPS) or 0.0
+            if fps <= 0:
+                raise SourceError(f"video reports invalid fps: {self.path}")
+            return fps, cap.get(cv2.CAP_PROP_FRAME_COUNT) / fps
+        finally:
+            cap.release()
 
     def frames(self) -> Iterator[Frame]:
         import time
@@ -45,6 +62,7 @@ class VideoFileSource:
             cap.release()
             raise SourceError(f"video reports invalid fps: {self.path}")
         start = time.monotonic()
+        self.t0 = start
         try:
             i = 0
             while True:

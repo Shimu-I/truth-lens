@@ -29,4 +29,6 @@ def main(out: str = "data/sample.mp4", seconds: int = 10, fps: int = 15) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # usage: python -m scripts.make_sample_video [out.mp4] [seconds] [fps]
+    a = sys.argv[1:]
+    sys.exit(main(*(a[0:1] + [int(x) for x in a[1:3]])))
