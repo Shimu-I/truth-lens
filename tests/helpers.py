@@ -1,5 +1,22 @@
 """Shared test helpers."""
 from app.monitoring.resources import ResourceSample
+from app.monitoring.source import SyntheticSource
+
+FPS, DURATION = 15.0, 40.0
+
+
+class FakeSource:
+    """Adapts SyntheticSource to the VideoFileSource surface that run_source needs."""
+
+    def __init__(self, **kw):
+        self.inner = SyntheticSource(fps=FPS, duration_s=DURATION, **kw)
+        self.t0 = None
+
+    def info(self):
+        return FPS, DURATION
+
+    def frames(self):
+        return self.inner.frames()
 
 
 class FlatSampler:

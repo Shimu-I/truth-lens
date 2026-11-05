@@ -29,9 +29,10 @@ Run scripts from the project root with `python -m scripts.<name>` (not `python s
 | M7 benchmark protocol + run (synthetic) | ✅ | ✅ | ⬜ |
 | M8 detection evaluation (leaky dataset) | ✅ | ✅ | ⬜ |
 | M9 live pipeline + CLI runner (video files, paced real-time) | ✅ | ✅ | ⬜ |
-| Web UI / API, Docker, Frigate/MQTT/RTSP, README, demo | ⏳ | ⏳ | ⏳ |
+| M10 read-only API + web UI (overview, incidents, investigation, performance, config) | ✅ | ✅ | ⬜ |
+| Docker, Frigate/MQTT/RTSP, README, demo | ⏳ | ⏳ | ⏳ |
 
-Automated tests: **137 passing in my workspace**. Passing on your laptop: **unknown, nobody has run them there.**
+Automated tests: **170 passing in my workspace**. Passing on your laptop: **unknown, nobody has run them there.**
 
 ---
 
@@ -188,7 +189,7 @@ What this does and does not show:
 | `app/runner.py` MonitoringPipeline: all monitors + engine + live SQLite flush, watchdog thread | ✅ | ⬜ | built |
 | `tests/unit/test_runner.py` | ✅ | ⬜ | 10 passed: clean run, darkness stored with report, stop found by watchdog, `detect_every`, failing detector, resource pressure, **storage failure does not stop monitoring** |
 | `tests/integration/test_runner_e2e.py` | ✅ | ⬜ | 5 passed on real mp4 files, incl. a **real-time (about 8 s) test of the watchdog thread** and CLI error codes |
-| Full suite `pytest -q` | ✅ | ⬜ | **152 passed** |
+| Full suite `pytest -q` | ✅ | ⬜ | **152 passed** (170 after M10) |
 | `python -m scripts.make_sample_video data/demo_40s.mp4 40 15` | ✅ | ⬜ | 600-frame synthetic video |
 | `python -m app.run --source data/demo_40s.mp4 --inject darken:10:15:0.2 --inject freeze:22:27` (unpaced) | ✅ | ⬜ | both faults found and RESOLVED, 0 store errors |
 | `python -m app.run --source data/demo_40s.mp4 --paced --detector yolo --detect-every 3 --inject darken:10:15:0.2 --inject interruption:22:27` | ✅ | ⬜ | see below |
@@ -209,6 +210,24 @@ Limits and caveats of M9:
 - The `--inject` faults are frame-level only (`interruption, stop, freeze, delay, darken, blur`). Inference and CPU faults remain simulated in the benchmark harness, not available in the CLI.
 - 15 fps, 160x120 to 640x360 synthetic video only. No real footage yet.
 - The paced test takes about 8 s of real time and may be sensitive to a very busy machine (it checks 4.5 s < stall time < 6.5 s).
+
+## Milestone 10: read-only API and web UI
+
+| Item | Claude ran | You ran | Result |
+|---|---|---|---|
+| `app/api.py` FastAPI: health, runs, overview, incidents (filters), incident detail, report.md, results, config | ✅ | ⬜ | built |
+| `app/web.py` + `app/web/` (HTML, CSS, JS, SVG lane timeline) | ✅ | ⬜ | built |
+| `tests/integration/test_api.py` | ✅ | ⬜ | 18 passed: layer states (incident/clear/not_monitored/unknown), 404, filters and 422 validation, detail with report and baseline comparison, report export, malformed result files, legacy DB, garbage DB gives 503, missing DB refused |
+| Full suite `pytest -q` | ✅ | ⬜ | **170 passed** |
+| Screenshots (desktop 1280, phone 390) of a real run database, checked visually | ✅ | ⬜ | no console errors, no horizontal overflow |
+| `python -m app.web --db data/incidents.db` | ✅ | ⬜ | `pip install fastapi uvicorn` first |
+
+Limits and caveats of M10:
+- Read-only: the Configuration page shows thresholds but cannot change them.
+- Prediction correctness is shown as "not evaluated"; the UI never claims predictions are right.
+- No image samples (the incident page says so), no authentication, polling refresh, one database.
+- The data I viewed is **synthetic video with SIMULATED faults**. I have not seen it on real cameras.
+- Screenshots were taken by me in the cloud workspace; the UI has not been opened in your browser.
 
 ## Honest reading of these results
 

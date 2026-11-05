@@ -72,8 +72,11 @@ def main(argv: list[str]) -> int:
         print(f"ERROR: {e}", file=sys.stderr)
         return 2
 
-    pipe = MonitoringPipeline(fps, store=store, source_name=a.name, simulated=bool(faults),
-                              detector=detector, detect_every=a.detect_every)
+    pipe = MonitoringPipeline(
+        fps, store=store, source_name=a.name, simulated=bool(faults), detector=detector,
+        detect_every=a.detect_every,
+        run_meta={"source": a.source, "fps": fps, "duration_s": duration,
+                  "mode": "paced" if a.paced else "unpaced", "detector": a.detector})
     print(f"run {pipe.run_id}: {a.source} ({fps:.1f} fps, {duration:.1f} s), "
           f"{'paced real-time' if a.paced else 'unpaced virtual time'}, "
           f"detector={a.detector}" + (f", SIMULATED faults: {a.inject}" if faults else ""))

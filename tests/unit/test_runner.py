@@ -6,27 +6,9 @@ import pytest
 from app.diagnostics.incidents import State
 from app.monitoring.detector import DetectorError, FakeDetector, VirtualClock
 from app.monitoring.faults import FaultSpec
-from app.monitoring.source import SyntheticSource
 from app.runner import MonitoringPipeline, run_source
 from app.storage import IncidentStore, StoreError
-from tests.helpers import FlatSampler
-
-FPS, DURATION = 15.0, 40.0
-
-
-class FakeSource:
-    """Adapts SyntheticSource to the VideoFileSource surface that run_source needs."""
-
-    def __init__(self, **kw):
-        self.inner = SyntheticSource(fps=FPS, duration_s=DURATION, **kw)
-        self.t0 = None
-
-    def info(self):
-        return FPS, DURATION
-
-    def frames(self):
-        return self.inner.frames()
-
+from tests.helpers import DURATION, FPS, FakeSource, FlatSampler
 
 def run(faults=(), store=None, **kw):
     pipe = MonitoringPipeline(FPS, store=store, sampler=kw.pop("sampler", FlatSampler()),
@@ -92,9 +74,11 @@ def test_storage_failure_never_stops_monitoring():
         def save_incident(self, *a, **k):
             raise StoreError("disk full")
 
-        save_report = save_incident
+        save_report = touch_run = finish_run = save_run = save_incident
 
-    _, s = run([FaultSpec("darken", 10, 15, 0.2)], store=BrokenStore(), flush_every_s=0.0)
+    meta = {"source": "x", "fps": 15.0, "duration_s": 40.0, "mode": "unpaced", "detector": "none"}
+    _, s = run([FaultSpec("darken", 10, 15, 0.2)], store=BrokenStore(), flush_every_s=0.0,
+               run_meta=meta)
     assert s["store_errors"] > 0
     assert [c for _, c, _ in s["incidents"]] == ["IMAGE_BRIGHTNESS_DEGRADED"]
 

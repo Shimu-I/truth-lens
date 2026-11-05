@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the Camera Lies</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+<div class="shell">
+  <nav class="rail" aria-label="Main">
+    <div class="brand">When the Camera Lies</div>
+    <ul>
+      <li><a href="#/overview" data-nav="overview">Overview</a></li>
+      <li><a href="#/incidents" data-nav="incidents">Incidents</a></li>
+      <li><a href="#/performance" data-nav="performance">Performance</a></li>
+      <li><a href="#/config" data-nav="config">Configuration</a></li>
+    </ul>
+    <p class="conn" id="conn" role="status">Connecting…</p>
+  </nav>
+  <div class="main">
+    <header class="topbar">
+      <label for="run-select">Run</label>
+      <select id="run-select" aria-label="Run"></select>
+      <span id="run-meta" class="muted"></span>
+    </header>
+    <div id="banner" role="alert"></div>
+    <main id="view" tabindex="-1">Loading…</main>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

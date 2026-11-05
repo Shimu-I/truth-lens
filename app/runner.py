@@ -38,7 +38,8 @@ class MonitoringPipeline:
                  inference_cfg: InferenceConfig = InferenceConfig(),
                  resource_cfg: ResourceConfig = ResourceConfig(),
                  engine_cfg: EngineConfig = EngineConfig(),
-                 sampler=None, flush_every_s: float = 5.0) -> None:
+                 sampler=None, flush_every_s: float = 5.0,
+                 run_meta: Optional[dict] = None) -> None:
         if detect_every < 1:
             raise ValueError("detect_every must be >= 1")
         self.store, self.run_id = store, run_id or new_run_id()
@@ -61,6 +62,12 @@ class MonitoringPipeline:
         self._flush_every = flush_every_s
         self._last_flush = time.monotonic()
         self._lock = threading.Lock()
+        if self.store is not None and run_meta is not None:
+            try:
+                self.store.save_run(self.run_id, name=source_name, simulated=simulated, **run_meta)
+            except StoreError as e:
+                self.store_errors += 1
+                log_event(self._logger, logging.ERROR, "cannot record run metadata", error=str(e))
 
     # -- internals (call with the lock held) ---------------------------------
     def _handle(self, observations: list[Observation]) -> None:
@@ -78,6 +85,7 @@ class MonitoringPipeline:
                 self.store.save_incident(self.run_id, inc, self._ring.excerpts_for(inc.id))
                 self.store.save_report(self.run_id, generate_report(
                     inc, self.engine.incidents, inference_monitored=self.detector is not None))
+            self.store.touch_run(self.run_id)
         except StoreError as e:
             self.store_errors += 1
             log_event(self._logger, logging.ERROR, "storage failure; monitoring continues",
@@ -121,6 +129,15 @@ class MonitoringPipeline:
                 "incidents": [(i.id, i.category, i.state.value) for i in self.engine.incidents],
                 "inference": self.inference.stats() if self.detector is not None else None,
             }
+            if self.store is not None:
+                try:
+                    self.store.finish_run(self.run_id, {
+                        "frames": summary["frames"], "observations": summary["observations"],
+                        "store_errors": summary["store_errors"], "inference": summary["inference"],
+                        "end_ts": round(end_ts, 3), "incident_count": len(summary["incidents"])})
+                except StoreError as e:
+                    self.store_errors += 1
+                    log_event(self._logger, logging.ERROR, "cannot finish run record", error=str(e))
         self._engine_logger.removeHandler(self._ring)
         return summary
 
