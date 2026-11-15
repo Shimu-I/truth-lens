@@ -36,6 +36,11 @@ def parse_fault(spec: str) -> FaultSpec:
         param = float(parts[3]) if len(parts) == 4 else 0.0
     except ValueError as e:
         raise ValueError(f"bad --inject {spec!r}: numbers expected ({e})") from e
+    # These kinds do nothing without a parameter; a silent no-op fault looks like a missed detection.
+    if kind in ("darken", "delay") and len(parts) != 4:
+        raise ValueError(f"bad --inject {spec!r}: {kind} needs a PARAM")
+    if kind == "blur" and (len(parts) != 4 or int(param) < 3):
+        raise ValueError(f"bad --inject {spec!r}: blur needs an odd kernel size >= 3 as PARAM, e.g. blur:18:23:9")
     return FaultSpec(kind, start, end, param)   # FaultSpec validates start < end
 
 

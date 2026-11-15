@@ -30,9 +30,10 @@ Run scripts from the project root with `python -m scripts.<name>` (not `python s
 | M8 detection evaluation (leaky dataset) | ✅ | ✅ | ⬜ |
 | M9 live pipeline + CLI runner (video files, paced real-time) | ✅ | ✅ | ⬜ |
 | M10 read-only API + web UI (overview, incidents, investigation, performance, config) | ✅ | ✅ | ⬜ |
+| M11 first run on REAL footage (OpenCV `vtest.avi`, no tuning) | ✅ | ✅ | ⬜ |
 | Docker, Frigate/MQTT/RTSP, README, demo | ⏳ | ⏳ | ⏳ |
 
-Automated tests: **170 passing in my workspace**. Passing on your laptop: **unknown, nobody has run them there.**
+Automated tests: **174 passing in my workspace**. Passing on your laptop: **unknown, nobody has run them there.**
 
 ---
 
@@ -228,6 +229,21 @@ Limits and caveats of M10:
 - No image samples (the incident page says so), no authentication, polling refresh, one database.
 - The data I viewed is **synthetic video with SIMULATED faults**. I have not seen it on real cameras.
 - Screenshots were taken by me in the cloud workspace; the UI has not been opened in your browser.
+
+## Milestone 11: first run on real footage
+
+Footage: OpenCV's public `vtest.avi` (pedestrians, 768x576, 10 fps, 79.5 s), downloaded from GitHub. Not your camera. Faults are still **SIMULATED** (injected into real frames).
+
+| Run | Claude ran | You ran | Result |
+|---|---|---|---|
+| Clean, no detector | ✅ | ⬜ | 795 frames, **0 observations, no incidents** (no false alarms) |
+| Clean, real YOLO every 5th frame | ✅ | ⬜ | **no incidents**; 159 inferences, 0 failed, mean 64 ms, p95 81 ms |
+| darken:8:13:0.2, blur:18:23:9, freeze:30:35, interruption:45:50 | ✅ | ⬜ | all 4 found and RESOLVED with **default thresholds, no tuning** |
+| CLI now rejects no-op faults (blur without kernel, darken/delay without PARAM) | ✅ | ⬜ | 4 new test cases, e2e file 9 passed |
+
+What went wrong: my first fault run used `blur:18:23` with no kernel size. That is a no-op, so blur was not injected and not reported. It was my mistake, not a detector miss, but the CLI accepted it silently. It now refuses.
+
+Limits: one clip, one camera view, one run each. A single clean clip shows no false alarms on this clip only; it is not a false-alarm rate. Threshold tuning and a held-out evaluation still need more footage (ideally yours, including night, rain and a dirty lens). Run on the receive clock in virtual time. Full suite: 174 passed.
 
 ## Honest reading of these results
 

@@ -84,3 +84,9 @@ def test_cli_end_to_end_and_error_codes(tmp_path, capsys):
     assert main(["--source", p, "--db", db, "--inject", "bogus:1:2"]) == 2
     assert main(["--source", p, "--db", db, "--detect-every", "0"]) == 2
     assert main(["--source", p, "--db", str(tmp_path), "--inject", "darken:10:15:0.2"]) == 2
+
+
+@pytest.mark.parametrize("bad", ["blur:1:5", "blur:1:5:1", "darken:1:5", "delay:1:5"])
+def test_parse_fault_rejects_silent_noop_faults(bad):
+    with pytest.raises(ValueError):
+        parse_fault(bad)
