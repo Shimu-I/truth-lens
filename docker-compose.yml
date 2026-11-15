@@ -1,0 +1,13 @@
+# UNTESTED: written without a running Docker daemon. See PROGRESS.md.
+# The UI has no login: keep it on localhost (as below) or a trusted network.
+services:
+  monitor:
+    build: .
+    command: ["python", "-m", "app.run", "--source", "/data/video.mp4", "--db", "/data/incidents.db"]
+    volumes: ["./data:/data"]
+  ui:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["./data:/data"]
+    depends_on: [monitor]
+    restart: on-failure   # the UI refuses to start until the monitor has created the database

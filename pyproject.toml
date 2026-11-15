@@ -2,12 +2,19 @@
 name = "when-the-camera-lies"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["opencv-python-headless", "numpy"]
+dependencies = ["opencv-python-headless", "numpy", "psutil"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
 
 [project.optional-dependencies]
-web = ["fastapi", "uvicorn", "psutil"]
+web = ["fastapi", "uvicorn"]
+yolo = ["ultralytics"]
 test = ["pytest", "httpx"]
+
+[tool.setuptools.packages.find]
+include = ["app*", "evaluation*", "scripts*"]
+
+[tool.setuptools.package-data]
+app = ["web/*"]

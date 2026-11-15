@@ -31,7 +31,8 @@ Run scripts from the project root with `python -m scripts.<name>` (not `python s
 | M9 live pipeline + CLI runner (video files, paced real-time) | ✅ | ✅ | ⬜ |
 | M10 read-only API + web UI (overview, incidents, investigation, performance, config) | ✅ | ✅ | ⬜ |
 | M11 first run on REAL footage (OpenCV `vtest.avi`, no tuning) | ✅ | ✅ | ⬜ |
-| Docker, Frigate/MQTT/RTSP, README, demo | ⏳ | ⏳ | ⏳ |
+| M12 README, packaging fix, Dockerfile + compose | ✅ | ⚠️ README and `pip install -e` tested; **Docker files NOT tested** | ⬜ |
+| Frigate/MQTT/RTSP, demo, real-camera tuning | ⏳ | ⏳ | ⏳ |
 
 Automated tests: **174 passing in my workspace**. Passing on your laptop: **unknown, nobody has run them there.**
 
@@ -244,6 +245,15 @@ Footage: OpenCV's public `vtest.avi` (pedestrians, 768x576, 10 fps, 79.5 s), dow
 What went wrong: my first fault run used `blur:18:23` with no kernel size. That is a no-op, so blur was not injected and not reported. It was my mistake, not a detector miss, but the CLI accepted it silently. It now refuses.
 
 Limits: one clip, one camera view, one run each. A single clean clip shows no false alarms on this clip only; it is not a false-alarm rate. Threshold tuning and a held-out evaluation still need more footage (ideally yours, including night, rain and a dirty lens). Run on the receive clock in virtual time. Full suite: 174 passed.
+
+## Milestone 12: README, packaging, Docker files
+
+| Item | Claude ran | You ran | Result |
+|---|---|---|---|
+| `README.md` (install, run, layout, troubleshooting, what is proven) | ✅ | ⬜ | written; commands match the CLI |
+| `pip install -e ".[web,test]"` | ✅ | ⬜ | **was broken** (flat layout, several top-level folders); fixed in `pyproject.toml`; now installs, 174 tests pass |
+| `psutil` moved into core dependencies | ✅ | ⬜ | it is imported at module level, so a base install would have failed |
+| `Dockerfile`, `docker-compose.yml` | ❌ not run | ⬜ | **UNTESTED**: no Docker daemon in my workspace. Known risk: the UI exits until the monitor creates the DB (compose retries on failure). |
 
 ## Honest reading of these results
 
