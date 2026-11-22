@@ -57,7 +57,7 @@ const emptyNoRuns = () => `<h1>No runs yet</h1><p class="empty">Nothing has been
 function niceStep(span) { for (const s of [1, 2, 5, 10, 15, 20, 30, 60, 120, 300, 600]) if (span / s <= 9) return s; return 1200; }
 
 function laneTimeline(items, opts = {}) {
-  const W = 900, padL = 92, padR = 28, top = 8, laneH = 36, axisH = 28, barH = 12;
+  const W = 900, padL = 104, padR = 28, top = 8, laneH = 46, axisH = 34, barH = 15;
   const maxT = Math.max(10, ...items.flatMap((i) => [i.start_ts, i.end_ts || 0, i.resolved_ts || 0]));
   const t0 = opts.t0 ?? 0, t1 = opts.t1 ?? maxT * 1.06;
   const H = top + LAYERS.length * laneH + axisH;
@@ -65,19 +65,19 @@ function laneTimeline(items, opts = {}) {
   let g = "";
   const step = niceStep(t1 - t0);
   for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) {
-    g += `<line class="tick" x1="${x(t)}" x2="${x(t)}" y1="${top}" y2="${H - axisH + 4}"/><text x="${x(t)}" y="${H - 8}" text-anchor="middle">${t} s</text>`;
+    g += `<line class="tick" x1="${x(t)}" x2="${x(t)}" y1="${top}" y2="${H - axisH + 4}"/><text x="${x(t)}" y="${H - 10}" text-anchor="middle">${t} s</text>`;
   }
   LAYERS.forEach((layer, li) => {
     const y = top + li * laneH;
     g += `<line class="rule" x1="${padL}" x2="${W - padR}" y1="${y + laneH}" y2="${y + laneH}"/>`;
-    g += `<text class="lane-label" x="0" y="${y + laneH / 2 + 4}">${LAYER_NAME[layer]}</text>`;
+    g += `<text class="lane-label" x="0" y="${y + laneH / 2 + 5}">${LAYER_NAME[layer]}</text>`;
     const mine = items.filter((i) => i.layer === layer).sort((a, b) => a.start_ts - b.start_ts);
     const rowEnd = [-Infinity, -Infinity];
     mine.forEach((inc) => {
       const end = inc.ongoing ? t1 : (inc.end_ts ?? inc.start_ts);
       const row = inc.start_ts >= rowEnd[0] ? 0 : 1;
       rowEnd[row] = end;
-      const by = y + 5 + row * (barH + 3);
+      const by = y + 6 + row * (barH + 4);
       const bx = x(inc.start_ts), bw = Math.max(4, x(end) - bx);
       const dim = opts.highlight && opts.highlight !== inc.id ? " dim" : "";
       const label = `${cat(inc.category)}, ${SEV[inc.severity]} severity, ${STATE[inc.state]}, from ${fmtT(inc.start_ts)}${inc.ongoing ? "" : ` to ${fmtT(inc.end_ts)}`}`;
@@ -85,7 +85,7 @@ function laneTimeline(items, opts = {}) {
       if (inc.ongoing) shape += `<polygon points="${bx + bw},${by - 2} ${bx + bw + 8},${by + barH / 2} ${bx + bw},${by + barH + 2}" class="${layer}-fill"/>`;
       let rec = "";
       if (!inc.ongoing && inc.end_ts != null && inc.resolved_ts != null) {
-        rec = `<rect class="recovery" x="${x(inc.end_ts)}" y="${by}" width="${Math.max(2, x(inc.resolved_ts) - x(inc.end_ts))}" height="${barH}" style="stroke:var(--${layer})"/>`;
+        rec = `<rect class="recovery" x="${x(inc.end_ts)}" y="${by}" width="${Math.max(2, x(inc.resolved_ts) - x(inc.end_ts))}" height="${barH}"/>`;
       }
       let dots = "";
       if (opts.dots) for (const tr of inc.transitions || []) dots += `<circle class="dot" cx="${x(tr.ts)}" cy="${by + barH / 2}" r="4"><title>${esc(STATE[tr.state])} at ${fmtT(tr.ts)}</title></circle>`;
@@ -93,8 +93,8 @@ function laneTimeline(items, opts = {}) {
       g += `<g class="${dim.trim()}"><a href="${href}" aria-label="${esc(label)}"><title>${esc(label)}</title>${shape}${rec}</a>${dots}</g>`;
     });
   });
-  return `<svg class="lanes" viewBox="0 0 ${W} ${H}" role="img" aria-label="Incident timeline by layer">${g}</svg>` +
-    `<p class="legend">Time in seconds on the run's own timeline. A bar with an arrow is still active. A dashed outline after a bar is the recovery check window.</p>`;
+  return `<div class="scroll"><svg class="lanes" viewBox="0 0 ${W} ${H}" role="img" aria-label="Incident timeline by layer">${g}</svg></div>` +
+    `<p class="legend">Time in seconds on the run's own timeline. A bar with an arrow is still active. On a narrow screen, scroll the chart sideways. A dashed outline after a bar is the recovery check window.</p>`;
 }
 
 /* ---------- shared fragments ---------- */
@@ -263,16 +263,32 @@ async function pageConfig() {
 function parseRoute() {
   const h = location.hash.replace(/^#\/?/, "");
   const parts = h.split("/").map(decodeURIComponent);
-  return { name: parts[0] || "overview", args: parts.slice(1) };
+  return { name: parts[0] || "home", args: parts.slice(1) };
 }
 let renderToken = 0;
 async function render(refresh = false) {
   const token = ++renderToken;
   clearInterval(state.timer);
   const { name, args } = parseRoute();
-  const nav = name === "incident" ? "incidents" : name;
-  document.querySelectorAll("[data-nav]").forEach((a) => (a.dataset.nav === nav ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   const view = $("#view");
+  const SITE = ["home", "features", "manual"];
+  const isApp = !SITE.includes(name) && ["overview", "incidents", "incident", "performance", "config"].includes(name);
+  const tab = name === "incident" ? "incidents" : name;
+  document.body.dataset.mode = isApp ? "app" : "site";
+  $("#appbar").hidden = !isApp;
+  document.querySelectorAll("[data-nav]").forEach((a) => {
+    const on = a.dataset.nav === (isApp ? "dashboard" : name);
+    if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  document.querySelectorAll("[data-tab]").forEach((a) => (a.dataset.tab === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  if (SITE.includes(name)) {            // static pages: no API calls
+    banner("");
+    view.innerHTML = name === "manual" ? MANUAL : HOME;
+    document.title = (name === "manual" ? "Manual" : "When the Camera Lies") + (name === "manual" ? " | When the Camera Lies" : "");
+    if (name === "features") $("#features").scrollIntoView(); else if (!refresh) window.scrollTo(0, 0);
+    return;
+  }
+  document.title = "Dashboard | When the Camera Lies";
   if (!refresh) view.textContent = "Loading…";   // a background refresh keeps what is on screen
   try {
     if (refresh || !state.runs.length) await loadRuns();
@@ -282,7 +298,7 @@ async function render(refresh = false) {
     else if (name === "incident") html = await pageIncident(args[0], args[1]);
     else if (name === "performance") html = await pagePerformance();
     else if (name === "config") html = await pageConfig();
-    else html = `<h1>Page not found</h1><p class="empty">There is no page called "${esc(name)}". Use the menu to go to <a href="#/overview">Overview</a>.</p>`;
+    else html = `<h1>Page not found</h1><p class="empty">There is no page called "${esc(name)}". Go back to the <a href="#/">home page</a>.</p>`;
     if (token !== renderToken) return;
     if (name !== "overview") banner("");
     setConn(true);
@@ -316,4 +332,12 @@ function setRun(id) {          // keep the top bar in step with the run being vi
 
 $("#run-select").addEventListener("change", (e) => { state.runId = e.target.value; state.filters = {}; loadRuns().then(render); });
 window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
+document.querySelector(".skip").addEventListener("click", (e) => { e.preventDefault(); $("#view").focus(); });
+document.addEventListener("click", (e) => {   // in-page jumps (manual contents) without breaking hash routing
+  const a = e.target.closest("[data-goto]");
+  if (!a) return;
+  e.preventDefault();
+  const go = () => { const t = document.getElementById(a.dataset.goto); if (t) { t.scrollIntoView(); t.setAttribute("tabindex", "-1"); t.focus({ preventScroll: true }); } };
+  if (parseRoute().name === "manual") go(); else { location.hash = "#/manual"; setTimeout(go, 50); }
+});
 render();

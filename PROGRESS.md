@@ -33,9 +33,10 @@ Run scripts from the project root with `python -m scripts.<name>` (not `python s
 | M11 first run on REAL footage (OpenCV `vtest.avi`, no tuning) | ✅ | ✅ | ⬜ |
 | M12 README, packaging fix, Dockerfile + compose | ✅ | ⚠️ README and `pip install -e` tested; **Docker files NOT tested** | ⬜ |
 | M13 live/RTSP source, overhead measurement, crash test, retention, demo script | ✅ | ✅ (not against a real RTSP camera) | ⬜ |
+| M14 UI redesign: Home, Features, Manual, no sidebar, larger text, your colour palette | ✅ | ✅ screenshots checked (desktop 1280, phone 390) | ⬜ |
 | Frigate/MQTT, tuning on your own footage, Docker run | ⏳ | ❌ | ⬜ |
 
-Automated tests: **183 passing in my workspace**. Passing on your laptop: **unknown, nobody has run them there.**
+Automated tests: **184 passing in my workspace**. Passing on your laptop: **unknown, nobody has run them there.**
 
 ---
 
@@ -273,6 +274,21 @@ Honest notes:
 - Live sources: frame time is our own clock, so latency is unmeasurable there; only gaps, freezes and image faults.
 - In the first live test run (14 s) an extra FRAME_DELIVERY_DELAY incident appeared once and I did not explain it; the run was also too short to finish recovery. After lengthening the run it was clean 3 of 3 times. Treat it as a possible rare race I did not find.
 - Crash recovery means the data survives. A killed monitor is not restarted automatically, and no "monitor died" alert exists except the UI's stale flag.
+
+## Milestone 14: UI redesign (home page, manual, readable type, palette)
+
+| Item | Claude ran | You ran | Result |
+|---|---|---|---|
+| Home page (no sidebar): what it is, what it does not do, what it watches, what you get, how it works, honest status | ✅ | ⬜ | `#/` is now the landing page; dashboard is `#/overview` |
+| Features section | ✅ | ⬜ | on Home (`#/features` jumps to it) |
+| Manual page with contents, quick start, live camera, fault injection, dashboard, states, reports, commands, troubleshooting, limits | ✅ | ⬜ | `#/manual`; static, works with an empty database |
+| Sidebar removed everywhere: top bar, plus tabs and run picker on dashboard pages | ✅ | ⬜ | done |
+| Type size: body 15 to 18 px, tables 17, small text 16, buttons 46 px high, timeline text 15 | ✅ | ⬜ | smallest text on any page is 15 px (the Simulated tag) |
+| Your palette (#596070, #757F99, #94A9BE, #B2CDDF, #C9D9E6, #EAF1F1) | ✅ | ⬜ | used for page, panels, lines, layer colours. **Two additions:** a darker shade `#262C3A` for body text (the palette's darkest colour is too light for long reading) and red `#A3262A` for an active incident |
+| Screenshots, desktop and phone, no console errors, no horizontal overflow | ✅ | ⬜ | Home, Manual, Overview, Incidents, Incident checked |
+| `tests/integration/test_api.py` | ✅ | ⬜ | 19 passed (new: no sidebar, site.js served) |
+
+Notes: the timeline chart scrolls sideways on a phone so its text stays readable. I did not use the script font from your palette image because it is hard to read at small sizes; headings use the system font. Performance and Configuration pages were restyled but I only looked at them in code, not in a screenshot.
 
 ## Honest reading of these results
 

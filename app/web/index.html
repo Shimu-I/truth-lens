@@ -6,29 +6,43 @@
 <title>When the Camera Lies</title>
 <link rel="stylesheet" href="/static/app.css">
 </head>
-<body>
+<body data-mode="site">
 <a class="skip" href="#view">Skip to content</a>
-<div class="shell">
-  <nav class="rail" aria-label="Main">
-    <div class="brand">When the Camera Lies</div>
-    <ul>
-      <li><a href="#/overview" data-nav="overview">Overview</a></li>
-      <li><a href="#/incidents" data-nav="incidents">Incidents</a></li>
-      <li><a href="#/performance" data-nav="performance">Performance</a></li>
-      <li><a href="#/config" data-nav="config">Configuration</a></li>
-    </ul>
-    <p class="conn" id="conn" role="status">Connecting…</p>
-  </nav>
-  <div class="main">
-    <header class="topbar">
+<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="#/">When the Camera Lies</a>
+    <nav aria-label="Main">
+      <a href="#/" data-nav="home">Home</a>
+      <a href="#/features" data-nav="features">Features</a>
+      <a href="#/manual" data-nav="manual">Manual</a>
+      <a class="btn primary" href="#/overview" data-nav="dashboard">Open dashboard</a>
+    </nav>
+  </div>
+</header>
+<div id="appbar" class="appbar" hidden>
+  <div class="wrap bar">
+    <nav aria-label="Dashboard">
+      <a href="#/overview" data-tab="overview">Overview</a>
+      <a href="#/incidents" data-tab="incidents">Incidents</a>
+      <a href="#/performance" data-tab="performance">Performance</a>
+      <a href="#/config" data-tab="config">Configuration</a>
+    </nav>
+    <div class="runpick">
       <label for="run-select">Run</label>
       <select id="run-select" aria-label="Run"></select>
       <span id="run-meta" class="muted"></span>
-    </header>
-    <div id="banner" role="alert"></div>
-    <main id="view" tabindex="-1">Loading…</main>
+      <span id="conn" class="conn" role="status">Connecting…</span>
+    </div>
   </div>
 </div>
+<div class="wrap">
+  <div id="banner" role="alert"></div>
+  <main id="view" tabindex="-1">Loading…</main>
+</div>
+<footer class="foot"><div class="wrap">
+  <p>When the Camera Lies is a working prototype. It checks that the camera, the image and the AI service are healthy. It does not check that predictions are correct.</p>
+</div></footer>
+<script src="/static/site.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

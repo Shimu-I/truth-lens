@@ -182,3 +182,11 @@ def test_ui_is_served(env):
     page = c.get("/")
     assert page.status_code == 200 and "When the Camera Lies" in page.text
     assert c.get("/static/app.js").status_code == 200 and c.get("/static/app.css").status_code == 200
+
+
+def test_home_and_manual_assets_are_served(env):
+    c = env[0]
+    html = c.get("/").text
+    assert "/static/site.js" in html and 'id="appbar"' in html and "rail" not in html   # no sidebar
+    site = c.get("/static/site.js")
+    assert site.status_code == 200 and "Quick start" in site.text and "does not judge whether" in site.text
