@@ -32,9 +32,10 @@ Run scripts from the project root with `python -m scripts.<name>` (not `python s
 | M10 read-only API + web UI (overview, incidents, investigation, performance, config) | ✅ | ✅ | ⬜ |
 | M11 first run on REAL footage (OpenCV `vtest.avi`, no tuning) | ✅ | ✅ | ⬜ |
 | M12 README, packaging fix, Dockerfile + compose | ✅ | ⚠️ README and `pip install -e` tested; **Docker files NOT tested** | ⬜ |
-| Frigate/MQTT/RTSP, demo, real-camera tuning | ⏳ | ⏳ | ⏳ |
+| M13 live/RTSP source, overhead measurement, crash test, retention, demo script | ✅ | ✅ (not against a real RTSP camera) | ⬜ |
+| Frigate/MQTT, tuning on your own footage, Docker run | ⏳ | ❌ | ⬜ |
 
-Automated tests: **174 passing in my workspace**. Passing on your laptop: **unknown, nobody has run them there.**
+Automated tests: **183 passing in my workspace**. Passing on your laptop: **unknown, nobody has run them there.**
 
 ---
 
@@ -254,6 +255,24 @@ Limits: one clip, one camera view, one run each. A single clean clip shows no fa
 | `pip install -e ".[web,test]"` | ✅ | ⬜ | **was broken** (flat layout, several top-level folders); fixed in `pyproject.toml`; now installs, 174 tests pass |
 | `psutil` moved into core dependencies | ✅ | ⬜ | it is imported at module level, so a base install would have failed |
 | `Dockerfile`, `docker-compose.yml` | ❌ not run | ⬜ | **UNTESTED**: no Docker daemon in my workspace. Known risk: the UI exits until the monitor creates the DB (compose retries on failure). |
+
+## Milestone 13: live source, overhead, crash recovery, retention, demo
+
+| Item | Claude ran | You ran | Result |
+|---|---|---|---|
+| `LiveSource` (`--live`, `--fps`, `--max-seconds`), reconnect loop, Ctrl-C ends cleanly | ✅ | ⬜ | built |
+| `tests/integration/test_live_source.py` | ✅ | ⬜ | 6 passed: unopenable stream, unknown fps, **outage found and recovered through reconnect (real time, 3/3 repeats)**, real local HTTP MJPEG stream through OpenCV, CLI end to end, credentials not printed or stored |
+| Real RTSP camera | ❌ | ⬜ | **never run.** Your camera may differ (auth, codec, fps reporting, buffering) |
+| `scripts/measure_overhead.py` on a 318 s real-footage video, paced, no detector | ✅ | ⬜ | decode only: 1.5% CPU, 76 MB. Monitored: 6.7% CPU (p95 8.0%), 87 to 88 MB. So about **+5% of one core and +11 MB**, flat over 5 min; 3180 frames, 0 incidents. One run, 2 vCPU. The video is the 80 s clip looped 4 times. **No detector measured** and 5 min cannot rule out a slow leak |
+| `tests/integration/test_crash_recovery.py` (real SIGKILL mid-run) | ✅ | ⬜ | DB stays readable, the already-flushed incident and report survive, the killed run stays `running` (not `finished`), the next run works |
+| `delete_run`, `prune_runs`, `scripts/prune_runs.py` | ✅ | ⬜ | tests pass; never deletes a run updated in the last 5 min |
+| `scripts/demo.py` | ✅ | ⬜ | 3 simulated faults found; UI part not re-screenshotted |
+| Full suite | ✅ | ⬜ | **183 passed** |
+
+Honest notes:
+- Live sources: frame time is our own clock, so latency is unmeasurable there; only gaps, freezes and image faults.
+- In the first live test run (14 s) an extra FRAME_DELIVERY_DELAY incident appeared once and I did not explain it; the run was also too short to finish recovery. After lengthening the run it was clean 3 of 3 times. Treat it as a possible rare race I did not find.
+- Crash recovery means the data survives. A killed monitor is not restarted automatically, and no "monitor died" alert exists except the UI's stale flag.
 
 ## Honest reading of these results
 

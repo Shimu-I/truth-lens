@@ -211,3 +211,32 @@ class IncidentStore:
 
     def get_run(self, run_id: str) -> Optional[dict]:
         return next((r for r in self.list_runs() if r["run_id"] == run_id), None)
+
+    # -- retention --------------------------------------------------------------
+    def delete_run(self, run_id: str) -> int:
+        """Remove one run and everything stored for it. Returns the number of incidents removed."""
+        try:
+            with self._db:
+                n = self._db.execute("SELECT COUNT(*) FROM incidents WHERE run_id=?", (run_id,)).fetchone()[0]
+                self._db.execute("DELETE FROM reports WHERE run_id=?", (run_id,))
+                self._db.execute("DELETE FROM incidents WHERE run_id=?", (run_id,))
+                self._db.execute("DELETE FROM runs WHERE run_id=?", (run_id,))
+            return n
+        except sqlite3.Error as e:
+            raise StoreError(f"cannot delete run {run_id}: {e}") from e
+
+    def prune_runs(self, keep: int) -> list[str]:
+        """Keep the newest ``keep`` runs that have metadata; delete the rest. Never deletes a run
+        that is still marked running and was updated in the last 5 minutes."""
+        if keep < 1:
+            raise ValueError("keep must be >= 1")
+        runs = [r for r in self.list_runs() if not r.get("metadata_missing")]
+        now = time.time()
+        removed = []
+        for r in runs[keep:]:
+            if r["status"] == "running" and now - (r["updated_at"] or 0) < 300:
+                continue
+            self.delete_run(r["run_id"])
+            removed.append(r["run_id"])
+        return removed
+

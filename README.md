@@ -11,8 +11,11 @@ predictions correct. **It only monitors the first two.** Prediction correctness 
 
 - Tested: 174 automated tests (unit, integration, fault injection) in a cloud workspace.
 - Real footage: one public clip (OpenCV `vtest.avi`), faults **simulated** by injection into real frames.
-- Not done: your own cameras, RTSP/live sources, Frigate/MQTT, Docker (files exist but are untested),
-  long-run CPU/memory numbers, threshold tuning on varied footage.
+- Live source: tested against a fake capture and a local HTTP MJPEG server, **not a real RTSP camera**.
+  Credentials in URLs are hidden in output and storage. Latency cannot be measured on live sources.
+- Overhead (one 5-minute run, 2 vCPU workspace, no detector): about +5% of one core and +11 MB over decoding alone.
+- Not done: your own cameras, Frigate/MQTT, Docker (files exist but are untested), threshold tuning on
+  varied footage.
 - `PROGRESS.md` is the source of truth for what was run, by whom, and what is pending.
 
 ## Install
@@ -29,6 +32,15 @@ predictions correct. **It only monitors the first two.** Prediction correctness 
 
     # real-time playback with the watchdog thread and a real detector
     python -m app.run --source V.mp4 --paced --detector yolo --detect-every 3
+
+    # live stream (RTSP/HTTP URL or camera index): real time, reconnects, Ctrl-C to stop
+    python -m app.run --source rtsp://user:pass@192.168.1.10/stream --live --fps 15 --max-seconds 600
+
+    # one-command demo (synthetic video, simulated faults), opens the UI
+    python -m scripts.demo
+
+    # keep the newest 20 runs, delete the rest
+    python -m scripts.prune_runs --db data/incidents.db --keep 20
 
     # read-only UI and API
     python -m app.web --db data/incidents.db        # http://127.0.0.1:8000

@@ -112,3 +112,80 @@ class SyntheticSource:
                 img = np.clip(img.astype(np.float64) + noise, 0, 255).astype(np.uint8)
             ts = i / self.fps
             yield Frame(i, ts, ts, img)
+
+
+class LiveSource:
+    """A network stream (RTSP/HTTP) or camera device, always real time, with reconnect.
+
+    Camera clocks are not trusted: frame_ts == recv_ts == our monotonic clock since start, so
+    latency is NOT measurable from this source (it can only see gaps, freezes and image problems).
+    While the stream is down no frames are produced; the pipeline's watchdog thread reports the
+    stall. ``max_seconds`` bounds a run (None = until interrupted).
+
+    NOT tested against a real RTSP camera. Tested against a local fake capture and a local
+    HTTP MJPEG server (see tests).
+    """
+
+    def __init__(self, url, fps: float = 0.0, max_seconds: float | None = None,
+                 reconnect_s: float = 2.0, opener=None) -> None:
+        self.url = url
+        self.fps_hint = fps
+        self.max_seconds = max_seconds
+        self.reconnect_s = reconnect_s
+        self._opener = opener or cv2.VideoCapture
+        self.t0: float | None = None
+        self.reconnects = 0
+        self.paced = True
+
+    def _open(self):
+        cap = self._opener(self.url)
+        if not cap.isOpened():
+            cap.release()
+            return None
+        return cap
+
+    def info(self) -> tuple[float, float]:
+        """(fps, 0.0): the duration of a live source is unknown. Opens the stream once to check it."""
+        cap = self._open()
+        if cap is None:
+            raise SourceError("cannot open stream (check URL, network and credentials)")
+        try:
+            fps = self.fps_hint or cap.get(cv2.CAP_PROP_FPS) or 0.0
+        finally:
+            cap.release()
+        if fps <= 0 or fps > 240:
+            raise SourceError("stream does not report a usable fps; pass --fps")
+        return fps, 0.0
+
+    def frames(self) -> Iterator[Frame]:
+        import time
+
+        start = time.monotonic()
+        self.t0 = start
+        cap = self._open()
+        if cap is None:
+            raise SourceError("cannot open stream (check URL, network and credentials)")
+        i = 0
+        try:
+            while self.max_seconds is None or time.monotonic() - start < self.max_seconds:
+                ok, image = cap.read() if cap is not None else (False, None)
+                if ok and image is not None:
+                    now = time.monotonic() - start
+                    yield Frame(i, now, now, image)
+                    i += 1
+                    continue
+                # lost the stream: release, wait, retry until it comes back or the run ends
+                if cap is not None:
+                    cap.release()
+                    cap = None
+                deadline = time.monotonic() + self.reconnect_s
+                while time.monotonic() < deadline:
+                    time.sleep(0.05)
+                if self.max_seconds is not None and time.monotonic() - start >= self.max_seconds:
+                    break
+                cap = self._open()
+                if cap is not None:
+                    self.reconnects += 1
+        finally:
+            if cap is not None:
+                cap.release()

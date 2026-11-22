@@ -106,3 +106,36 @@ def test_closed_database_raises_store_error():
     with pytest.raises(Exception) as exc:   # sqlite raises ProgrammingError (a sqlite3.Error)
         s.save_incident("r", e.incidents[0])
     assert isinstance(exc.value, StoreError)
+
+
+def test_delete_run_removes_everything_for_that_run_only():
+    from app.diagnostics.incidents import EngineConfig, IncidentEngine
+    from app.monitoring.stream_health import Observation
+    store = IncidentStore()
+    for rid in ("a", "b"):
+        store.save_run(rid, name="c", source="s", fps=10.0, duration_s=1.0, mode="unpaced",
+                       detector="none", simulated=False)
+        e = IncidentEngine(EngineConfig())
+        e.ingest(Observation("FROZEN_FRAMES", 1.0))
+        store.save_incident(rid, e.incidents[0])
+    assert store.delete_run("a") == 1
+    assert store.get_run("a") is None and store.get_incident("a", "INC-0001") is None
+    assert store.get_incident("b", "INC-0001") is not None
+
+
+def test_prune_keeps_newest_and_protects_live_runs():
+    import time as _t
+    store = IncidentStore()
+    for i, rid in enumerate(["r1", "r2", "r3", "live"]):
+        store.save_run(rid, name="c", source="s", fps=10.0, duration_s=1.0, mode="m",
+                       detector="none", simulated=False)
+        store._db.execute("UPDATE runs SET started_at=? WHERE run_id=?", (1000.0 + i, rid))
+        if rid != "live":
+            store.finish_run(rid, {})
+    store._db.execute("UPDATE runs SET updated_at=? WHERE run_id='live'", (_t.time(),))
+    store._db.commit()
+    removed = store.prune_runs(keep=1)
+    assert sorted(removed) == ["r1", "r2", "r3"]
+    assert {r["run_id"] for r in store.list_runs()} == {"live"}
+    with pytest.raises(ValueError):
+        store.prune_runs(0)

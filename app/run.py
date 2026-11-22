@@ -16,7 +16,8 @@ import numpy as np
 
 from app.monitoring.detector import DetectorError, YoloDetector
 from app.monitoring.faults import FaultSpec
-from app.monitoring.source import SourceError, VideoFileSource
+from app.monitoring.source import LiveSource, SourceError, VideoFileSource
+from app.logging_setup import redact
 from app.runner import MonitoringPipeline, run_source
 from app.storage import IncidentStore, StoreError
 
@@ -47,7 +48,10 @@ def parse_fault(spec: str) -> FaultSpec:
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="python -m app.run", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--source", required=True, help="video file")
+    ap.add_argument("--source", required=True, help="video file, or a stream URL (rtsp://, http://) / camera index with --live")
+    ap.add_argument("--live", action="store_true", help="treat --source as a live stream: real time, reconnects, runs until Ctrl-C or --max-seconds")
+    ap.add_argument("--fps", type=float, default=0.0, help="expected fps for --live when the stream does not report one")
+    ap.add_argument("--max-seconds", type=float, default=None, help="stop a --live run after this many seconds")
     ap.add_argument("--paced", action="store_true", help="real-time playback with a watchdog thread")
     ap.add_argument("--detector", choices=["none", "yolo"], default="none")
     ap.add_argument("--model", default="models/yolo11n.pt")
@@ -62,7 +66,14 @@ def main(argv: list[str]) -> int:
         faults = [parse_fault(s) for s in a.inject]
         if a.detect_every < 1:
             raise ValueError("--detect-every must be >= 1")
-        source = VideoFileSource(a.source, paced=a.paced)
+        if a.live:
+            if a.inject:
+                raise ValueError("--inject is for recorded files, not --live")
+            target = int(a.source) if a.source.isdigit() else a.source
+            source = LiveSource(target, fps=a.fps, max_seconds=a.max_seconds)
+            a.paced = True
+        else:
+            source = VideoFileSource(a.source, paced=a.paced)
         fps, duration = source.info()
         detector = YoloDetector(a.model) if a.detector == "yolo" else None
         if detector is not None:
@@ -80,9 +91,9 @@ def main(argv: list[str]) -> int:
     pipe = MonitoringPipeline(
         fps, store=store, source_name=a.name, simulated=bool(faults), detector=detector,
         detect_every=a.detect_every,
-        run_meta={"source": a.source, "fps": fps, "duration_s": duration,
+        run_meta={"source": redact(a.source), "fps": fps, "duration_s": duration,
                   "mode": "paced" if a.paced else "unpaced", "detector": a.detector})
-    print(f"run {pipe.run_id}: {a.source} ({fps:.1f} fps, {duration:.1f} s), "
+    print(f"run {pipe.run_id}: {redact(a.source)} ({fps:.1f} fps, {duration:.1f} s), "
           f"{'paced real-time' if a.paced else 'unpaced virtual time'}, "
           f"detector={a.detector}" + (f", SIMULATED faults: {a.inject}" if faults else ""))
     t_run = time.perf_counter()

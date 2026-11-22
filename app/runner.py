@@ -173,6 +173,8 @@ def run_source(source, pipeline: MonitoringPipeline, paced: bool, faults=()) -> 
     try:
         for frame in frames:
             pipeline.on_frame(frame)
+    except KeyboardInterrupt:
+        pass   # Ctrl-C ends a live run cleanly: the run is still finished and flushed below
     finally:
         stop.set()
         thread.join(timeout=2.0)
