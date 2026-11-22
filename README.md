@@ -18,6 +18,8 @@ predictions correct. **It only monitors the first two.** Prediction correctness 
   varied footage.
 - `PROGRESS.md` is the source of truth for what was run, by whom, and what is pending.
 
+Full documentation (15 short files) is in `documentation/`.
+
 ## Install
 
     python -m venv .venv && . .venv/bin/activate

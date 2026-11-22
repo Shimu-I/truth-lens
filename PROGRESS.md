@@ -34,6 +34,7 @@ Run scripts from the project root with `python -m scripts.<name>` (not `python s
 | M12 README, packaging fix, Dockerfile + compose | ✅ | ⚠️ README and `pip install -e` tested; **Docker files NOT tested** | ⬜ |
 | M13 live/RTSP source, overhead measurement, crash test, retention, demo script | ✅ | ✅ (not against a real RTSP camera) | ⬜ |
 | M14 UI redesign: Home, Features, Manual, no sidebar, larger text, your colour palette | ✅ | ✅ screenshots checked (desktop 1280, phone 390) | ⬜ |
+| M15 documentation folder (15 files, simple English) | ✅ | n/a | ⬜ |
 | Frigate/MQTT, tuning on your own footage, Docker run | ⏳ | ❌ | ⬜ |
 
 Automated tests: **184 passing in my workspace**. Passing on your laptop: **unknown, nobody has run them there.**
@@ -309,19 +310,20 @@ Notes: the timeline chart scrolls sideways on a phone so its text stays readable
 - ⬜ `VideoFileSource` (real file reader, paced mode): used only by the probe script, no unit tests.
 - ⬜ Behaviour on real camera footage: everything above used synthetic frames.
 
-## Pending (not built)
+## Pending (not built or not proven)
 
-1. ✅ (done in M5) SQLite persistence, run-scoped unique IDs, structured logging, log excerpts
-2. ⏳ Logging of monitor-level events (stream/quality observations) and handling of malformed input; file/console log setup for a long-running app
-3. ⏳ Real-footage run through `VideoFileSource` + threshold selection and evaluation method
-4. ✅ (M6, M9) YOLO wrapper, inference health, resource monitoring, wired into a live loop over video files. Still pending: RTSP/live camera source, per-process resource data
-5. 🟡 Detection evaluation: done on `coco128` but **leaky** (see M8). Pending: a held-out set (COCO val2017 or your own footage), a paired bootstrap for condition comparisons, zone-entry events
-6. ✅ (done in M7, synthetic only) Benchmark protocol, repeated trials, false-alarm rate, overhead. Still pending: the same on real footage, long-run CPU/memory, and a real-clock end-to-end latency test
-7. ⏳ Image samples saved as evidence; retention policy
-8. ⏳ FastAPI backend and the 5-section UI (UI/UX spec first)
-9. ⏳ Remaining fault types: duplicate/delayed events, a real inference-process restart, real (not synthetic) CPU/memory pressure
-10. ⏳ Docker Compose, then Frigate / go2rtc / MQTT / RTSP (version-pinned docs check first)
-11. ⏳ Troubleshooting guide, README, screenshots, demo video
+Done since the earlier list: SQLite and logging (M5), YOLO wrapper and monitors (M6), benchmark on synthetic data (M7), leaky detector evaluation (M8), live pipeline and CLI (M9), API and UI (M10), a real-footage run (M11), README, packaging and untested Docker files (M12), live/RTSP source code, overhead, crash test, retention and demo (M13), UI redesign (M14), documentation folder (M15).
+
+Still open:
+1. ⏳ Real RTSP camera test, and threshold tuning on your own footage (day, night, dirty lens). Needs you.
+2. ⏳ Held-out detector evaluation (COCO val2017 or your labelled frames) and a paired bootstrap.
+3. ⏳ Docker files: written, never run.
+4. ⏳ Frigate / go2rtc / MQTT integration (read pinned docs first).
+5. ⏳ Image samples as evidence; editable settings; dashboard login; alerts.
+6. ⏳ Fault types: duplicate/delayed events, real inference-process restart, real CPU pressure.
+7. ⏳ Longer overhead test (hours, with detector) for leaks.
+8. ⏳ Demo video; screenshots of Performance and Configuration pages.
+9. ⏳ A licence (none chosen) and contributor names.
 
 ## Your action items
 
