@@ -170,7 +170,7 @@ ol.steps li { margin: 6px 0; }
 
 /* evaluation */
 .warnbox { border-left: 5px solid var(--sebum); background: var(--surface); padding: 14px 18px; margin: 14px 0; max-width: 78ch; border-radius: 0 8px 8px 0; }
-.fbar { display: grid; grid-template-columns: 140px minmax(0, 1fr) 170px; gap: 6px 14px; align-items: center; font-size: 17px; max-width: 800px; }
+.fbar { display: grid; grid-template-columns: 140px minmax(0, 1fr) 240px; gap: 6px 14px; align-items: center; font-size: 17px; max-width: 800px; }
 .fbar svg { width: 100%; height: 18px; display: block; }
 .empty { padding: 24px 0; color: var(--muted); max-width: 64ch; }
 h2 { padding-top: 0; }
