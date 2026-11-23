@@ -1,95 +1,128 @@
-# When the Camera Lies
+<p align="center">
+  <img src="assets/banner.png" alt="When the Camera Lies" width="100%">
+</p>
 
-A reliability and diagnostic layer around a camera-based AI pipeline. It watches the stream, the image, the
-inference step and the machine; groups symptoms into incidents; writes an evidence-based report for each
-(facts, leading hypothesis, alternatives, missing evidence, next test); and checks that recovery is real.
+<h1 align="center">When the Camera Lies</h1>
+<p align="center">Finds, explains and verifies failures in camera-based AI systems.</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.10%2B-blue">
+  <img src="https://img.shields.io/badge/tests-184%20passing-brightgreen">
+  <img src="https://img.shields.io/badge/status-working%20prototype-orange">
+  <img src="https://img.shields.io/badge/license-not%20chosen%20yet-lightgrey">
+</p>
 
-It answers three separate questions: is the infrastructure working, is the input suitable, are the
-predictions correct. **It only monitors the first two.** Prediction correctness is shown as "not evaluated".
+## 1. Overview
+A reliability and diagnostic layer that sits around a camera-based AI pipeline. It watches the stream, the image, the detector service and the machine, groups problems into incidents, and writes an evidence-based report for each. It checks that a problem is really gone before closing it.
 
-## What is and is not proven
+## 2. Problem Statement
+Camera AI fails quietly: video freezes, images go dark or blurry, the detector crashes or slows down. Dashboards can look green while the AI sees nothing useful, so teams lose hours guessing which part broke.
 
-- Tested: 174 automated tests (unit, integration, fault injection) in a cloud workspace.
-- Real footage: one public clip (OpenCV `vtest.avi`), faults **simulated** by injection into real frames.
-- Live source: tested against a fake capture and a local HTTP MJPEG server, **not a real RTSP camera**.
-  Credentials in URLs are hidden in output and storage. Latency cannot be measured on live sources.
-- Overhead (one 5-minute run, 2 vCPU workspace, no detector): about +5% of one core and +11 MB over decoding alone.
-- Not done: your own cameras, Frigate/MQTT, Docker (files exist but are untested), threshold tuning on
-  varied footage.
-- `PROGRESS.md` is the source of truth for what was run, by whom, and what is pending.
+## 3. Proposed Solution
+Keep three questions apart: is the infrastructure working, is the input suitable, are the predictions correct. Measure the first two, turn symptoms into incidents with fixed rules, and say plainly what is unknown. Predictions are shown as "not evaluated".
 
-Full documentation (15 short files) is in `documentation/`.
+## 4. Key Features
+- Four monitors: stream health, image quality, inference service, machine resources
+- One incident per problem, with a checked recovery before it is marked resolved
+- Rule-based reports: facts, likely cause, alternatives, missing evidence, next test
+- Simulated fault injection to test the monitor itself (always labelled)
+- Video files and live streams (RTSP/HTTP) with reconnect; read-only web dashboard
 
-## Project map
+## 5. System Architecture
+![Architecture](assets/architecture.png)
+*Monitors produce facts; only the incident engine decides what is an incident. The dashboard only reads the database.*
 
+## 6. Technology Stack
+| Area | Tools |
+|------|-------|
+| Language | Python 3.10+ (built on 3.13) |
+| Vision and system | OpenCV, NumPy, psutil |
+| Detector (optional) | Ultralytics YOLO11n, CPU |
+| Storage and API | SQLite (WAL), FastAPI, Uvicorn |
+| Dashboard | Plain HTML, CSS, JavaScript, inline SVG |
+| Tests | pytest, Playwright (screenshots) |
+| Data | Synthetic video, OpenCV sample video, COCO `coco128` |
+
+## 7. How It Works
+1. Read each frame from a video file or live stream.
+2. Measure stream timing, image brightness and sharpness, detector calls, CPU and memory.
+3. Turn measurements into time-stamped observations.
+4. The incident engine confirms problems, tracks them, and verifies recovery.
+5. Write a report and save everything to SQLite.
+6. Show it in the read-only dashboard.
+
+## 8. Screenshots / Demo
+![Home](assets/screenshot_home.png)
+*Home page.*
+
+![Overview](assets/screenshot_overview.png)
+*Overview: one box per layer. "Not monitored" is not the same as healthy.*
+
+![Incident](assets/screenshot_incident.png)
+*Incident page: timeline, report and evidence. Simulated incidents carry a tag.*
+
+![Performance](assets/screenshot_performance.png)
+*Performance: benchmark and detector results, with their warnings.*
+
+## 9. Installation & Setup
+```bash
+tar xzf when-the-camera-lies.tar.gz && cd when-the-camera-lies   # or: git clone <your repo URL>
+python -m venv .venv && source .venv/bin/activate                # Windows: .venv\Scripts\activate
+pip install -e ".[web,test]"                                      # add ,yolo for the real detector
+pytest -q                                                         # expect 184 passed
 ```
-when-the-camera-lies/
-  README.md            quick start (this file)
-  PROGRESS.md          what was run, by whom, what is pending (the honest log)
-  pyproject.toml       install and dependencies (extras: web, yolo, test)
-  Dockerfile, docker-compose.yml   container files (written, never run)
-  app/                 the product
-    monitoring/          sources, stream/quality/inference/resource monitors, faults, detector
-    diagnostics/         incident engine and rule-based reports
-    runner.py, run.py    live pipeline and command line (python -m app.run)
-    storage.py           SQLite: runs, incidents, reports, cleanup
-    logging_setup.py     JSON logs, password hiding
-    api.py, web.py       read-only API and server (python -m app.web)
-    web/                 dashboard: index.html, app.css, app.js (app pages), site.js (home, manual)
-  evaluation/          benchmark and detector evaluation, plus results/ (generated)
-  scripts/             demo, overhead measurement, run cleanup, sample video, probes
-  tests/               unit/, integration/, fault_injection/ (184 tests)
-  docs/                working specs: benchmark and detection protocols, UI spec, project discussion
-  documentation/       the 15-part user and developer documentation (start at its README)
-  data/, models/       local only, not in git: videos, databases, YOLO weights
+
+## 10. Usage
+```bash
+python -m scripts.demo                                            # demo + dashboard at http://127.0.0.1:8000
+python -m app.run --source video.mp4 --db data/incidents.db --inject darken:10:15:0.2
+python -m app.run --source rtsp://user:pass@IP/stream --live --fps 15 --max-seconds 600
+python -m app.web --db data/incidents.db
+```
+Expected output of a clean run: `frames=795 observations=0 ... no incidents`. More commands: [User guide](documentation/08_user_guide.md).
+
+## 11. Results & Evaluation
+All results come from **simulated faults on synthetic video** unless stated. Not real-camera accuracy.
+
+| Check | Result |
+|-------|--------|
+| 9 fault types, 10 trials each | 9/9 found in 10/10 trials |
+| False alarms, fault-free | 0 in 800 simulated seconds |
+| Detection delay | 0.13 s (inference faults) to 4.4 s (CPU pressure) |
+| Real public video, 4 injected faults | 4/4 found, 0 incidents on the clean clip (one clip) |
+| Cost | about +5% of one CPU core, +11 MB (5 min, no detector) |
+| Detector F1, clean vs heavy blur | 0.59 vs 0.25 (**leaky** `coco128`, compare only) |
+
+## 12. Project Structure
+```
+app/            the product: monitoring/, diagnostics/, runner, storage, api, web/
+evaluation/     benchmark, detector evaluation, results/
+scripts/        demo, overhead measurement, run cleanup, sample video
+tests/          unit/, integration/, fault_injection/
+docs/           design papers written before building
+documentation/  15-part documentation
+assets/         images used in this README
+PROGRESS.md     what was run, by whom, what is pending
 ```
 
-`docs/` holds the design papers written *before* building. `documentation/` explains the finished system.
+## 13. Limitations
+- Not tested on a real RTSP camera; thresholds are not tuned on real footage.
+- Only one public real video was used; all faults are simulated.
+- The detector evaluation uses data the model was trained on.
+- The dashboard is read-only, has no login, and saves no image samples.
+- Docker files are written but have never been run.
 
-## Install
+## 14. Future Improvements
+- Test and tune on real cameras (day, night, dirty lens)
+- Held-out detector evaluation
+- Image samples as evidence; alerts; editable settings
+- Frigate, go2rtc and MQTT integration
 
-    python -m venv .venv && . .venv/bin/activate
-    pip install -e ".[web,test]"        # add ,yolo for the real detector
-    pytest -q
+## 15. Contributors
+- Project owner (add your name and GitHub link): requirements, direction, review
+- Claude (Anthropic): implementation, tests and documentation, working under the owner's direction
 
-## Run
+## 16. License
+No license has been chosen yet. Choose one (for example MIT) and add a `LICENSE` file before sharing. Note that Ultralytics YOLO, an optional dependency, is AGPL-3.0.
 
-    # monitor a video file, injecting simulated faults (unpaced = fast virtual-time replay)
-    python -m app.run --source data/real/vtest.avi --db data/incidents.db \
-        --inject darken:8:13:0.2 --inject blur:18:23:9 --inject freeze:30:35 --inject interruption:45:50
-
-    # real-time playback with the watchdog thread and a real detector
-    python -m app.run --source V.mp4 --paced --detector yolo --detect-every 3
-
-    # live stream (RTSP/HTTP URL or camera index): real time, reconnects, Ctrl-C to stop
-    python -m app.run --source rtsp://user:pass@192.168.1.10/stream --live --fps 15 --max-seconds 600
-
-    # one-command demo (synthetic video, simulated faults), opens the UI
-    python -m scripts.demo
-
-    # keep the newest 20 runs, delete the rest
-    python -m scripts.prune_runs --db data/incidents.db --keep 20
-
-    # read-only UI and API
-    python -m app.web --db data/incidents.db        # http://127.0.0.1:8000
-
-Fault format: `KIND:START:END[:PARAM]`; kinds `interruption, stop, freeze, delay, darken, blur`.
-`darken` needs a factor (0.2), `delay` seconds, `blur` an odd kernel size (9). Use `inf` as END.
-
-## Layout
-
-- `app/monitoring/`: stream, quality, inference and resource monitors, detector wrapper, fault injection
-- `app/diagnostics/`: incident engine (DETECTED, INVESTIGATING, RECOVERING, RESOLVED) and reports
-- `app/runner.py`, `app/run.py`: live pipeline and CLI; `app/api.py`, `app/web.py`, `app/web/`: UI
-- `evaluation/`: fault-injection benchmark and detector evaluation, with protocols in `docs/`
-
-## Troubleshooting
-
-- **`python -m scripts.x` fails with a module error:** run from the project root, with `-m`.
-- **UI says it cannot find the database:** run the monitor first; the UI refuses to start without one.
-- **UI shows "stale":** the run is marked running but has written nothing for 30 s; the monitor may have died.
-- **`--inject` rejected:** blur/darken/delay need a PARAM (a fault without one would silently do nothing).
-- **First YOLO call is slow:** the CLI warms the detector up first and excludes it from monitoring.
-- **Incident times look off in a paced run:** times are on the receive clock; if the pipeline falls behind
-  the video, they drift from the video's own timeline.
-- **No login on the UI:** keep it on `127.0.0.1` or a trusted network.
+---
+Full documentation: [`documentation/`](documentation/README.md). Honest run log: [`PROGRESS.md`](PROGRESS.md).

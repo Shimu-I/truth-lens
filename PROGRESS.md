@@ -295,6 +295,10 @@ Notes: the timeline chart scrolls sideways on a phone so its text stays readable
 
 Applied your UI/UX redesign brief to the existing dashboard: top bar with Home, Features, How it works, User guide, About and an "Open dashboard" button; hero with a labelled example timeline; About the project; Features as a plain two-column list (not boxed cards); How it works; Get started with commands; a separate About page with method, data, preprocessing, evaluation results and limitations; a four-column footer. Body text 17 px, hero 46 px, section headings 30 px, smallest text 15 px. Checked at desktop 1280, tablet 820, phone 390: no overflow, no console errors, nav links work. Not done from the brief: forms with input validation and upload (the dashboard only shows results; running a monitor is a command-line action), and a GitHub link (no repository exists). The hero picture is an example, labelled as such, not live data.
 
+### M16: README and portfolio per your documentation guide
+
+`README.md` rewritten in the guide's 16-section order (banner, badges, overview to license) with a real architecture diagram and four screenshots in `assets/`. `portfolio/PORTFOLIO.md` has the overview card and View Details page, trimmed from the README. Checked: the quoted clean-run output was reproduced. **Needs you:** your repository URL, your name and GitHub link, a licence, and the "My Contribution" paragraph (I cannot say what you personally did). The "tests passing" badge is a fixed label I wrote, not a live check.
+
 ## Honest reading of these results
 
 - One run per scenario on a synthetic source: a smoke result, **not a benchmark**. No repeated trials, no confidence intervals, no CPU/memory numbers.
