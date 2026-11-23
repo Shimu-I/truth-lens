@@ -13,7 +13,7 @@
 
 **Tech Stack:** Python · OpenCV · NumPy · YOLO11n · SQLite · FastAPI · HTML/CSS/JS · pytest
 
-**Results:** 9 of 9 simulated fault types found in 10 of 10 trials with 0 false alarms in 800 simulated seconds (synthetic video); 184 automated tests pass.
+**Results:** 9 of 9 simulated fault types found in 10 of 10 trials with 0 false alarms in 800 simulated seconds (synthetic video); 184 automated tests (179 run on a base install).
 
 **Links:** [GitHub: add your repository URL] | [Live Demo: none yet] | [View Details](#view-details)
 

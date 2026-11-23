@@ -6,7 +6,7 @@
 <p align="center">Finds, explains and verifies failures in camera-based AI systems.</p>
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.10%2B-blue">
-  <img src="https://img.shields.io/badge/tests-184%20passing-brightgreen">
+  <img src="https://img.shields.io/badge/tests-184-brightgreen">
   <img src="https://img.shields.io/badge/status-working%20prototype-orange">
   <img src="https://img.shields.io/badge/license-not%20chosen%20yet-lightgrey">
 </p>
@@ -68,7 +68,7 @@ Keep three questions apart: is the infrastructure working, is the input suitable
 tar xzf when-the-camera-lies.tar.gz && cd when-the-camera-lies   # or: git clone <your repo URL>
 python -m venv .venv && source .venv/bin/activate                # Windows: .venv\Scripts\activate
 pip install -e ".[web,test]"                                      # add ,yolo for the real detector
-pytest -q                                                         # expect 184 passed
+pytest -q                                                         # expect 179 passed, 2 skipped (184 with the yolo extra)
 ```
 
 ## 10. Usage
