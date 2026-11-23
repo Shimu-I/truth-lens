@@ -271,7 +271,8 @@ async function render(refresh = false) {
   clearInterval(state.timer);
   const { name, args } = parseRoute();
   const view = $("#view");
-  const SITE = ["home", "features", "manual"];
+  const SITE = ["home", "features", "how", "start", "manual", "about"];
+  const SECTION = { features: "features", how: "how", start: "start" };
   const isApp = !SITE.includes(name) && ["overview", "incidents", "incident", "performance", "config"].includes(name);
   const tab = name === "incident" ? "incidents" : name;
   document.body.dataset.mode = isApp ? "app" : "site";
@@ -283,9 +284,10 @@ async function render(refresh = false) {
   document.querySelectorAll("[data-tab]").forEach((a) => (a.dataset.tab === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   if (SITE.includes(name)) {            // static pages: no API calls
     banner("");
-    view.innerHTML = name === "manual" ? MANUAL : HOME;
-    document.title = (name === "manual" ? "Manual" : "When the Camera Lies") + (name === "manual" ? " | When the Camera Lies" : "");
-    if (name === "features") $("#features").scrollIntoView(); else if (!refresh) window.scrollTo(0, 0);
+    view.innerHTML = name === "manual" ? MANUAL : name === "about" ? ABOUT : HOME;
+    const titles = { manual: "User guide", about: "About" };
+    document.title = titles[name] ? titles[name] + " | When the Camera Lies" : "When the Camera Lies";
+    if (SECTION[name]) document.getElementById(SECTION[name]).scrollIntoView(); else if (!refresh) window.scrollTo(0, 0);
     return;
   }
   document.title = "Dashboard | When the Camera Lies";

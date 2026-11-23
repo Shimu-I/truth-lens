@@ -291,6 +291,10 @@ Honest notes:
 
 Notes: the timeline chart scrolls sideways on a phone so its text stays readable. I did not use the script font from your palette image because it is hard to read at small sizes; headings use the system font. Performance and Configuration pages were restyled but I only looked at them in code, not in a screenshot.
 
+### M14 follow-up: redesign brief applied (home page, top navigation)
+
+Applied your UI/UX redesign brief to the existing dashboard: top bar with Home, Features, How it works, User guide, About and an "Open dashboard" button; hero with a labelled example timeline; About the project; Features as a plain two-column list (not boxed cards); How it works; Get started with commands; a separate About page with method, data, preprocessing, evaluation results and limitations; a four-column footer. Body text 17 px, hero 46 px, section headings 30 px, smallest text 15 px. Checked at desktop 1280, tablet 820, phone 390: no overflow, no console errors, nav links work. Not done from the brief: forms with input validation and upload (the dashboard only shows results; running a monitor is a command-line action), and a GitHub link (no repository exists). The hero picture is an example, labelled as such, not live data.
+
 ## Honest reading of these results
 
 - One run per scenario on a synthetic source: a smoke result, **not a benchmark**. No repeated trials, no confidence intervals, no CPU/memory numbers.

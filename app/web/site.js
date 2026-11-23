@@ -1,44 +1,122 @@
 "use strict";
 /* Static pages: no API calls, so they work even when no database has any runs. */
+const HERO_VISUAL = `
+<figure class="visual">
+<svg viewBox="0 0 560 250" role="img" aria-label="Example incident timeline with four layers. Image problem from 8 to 15 seconds, stream problem from 24 to 32 seconds.">
+  <g class="vgrid">
+    <line x1="110" y1="20" x2="110" y2="200"/><line x1="230" y1="20" x2="230" y2="200"/><line x1="350" y1="20" x2="350" y2="200"/><line x1="470" y1="20" x2="470" y2="200"/>
+    <line x1="20" y1="65" x2="540" y2="65"/><line x1="20" y1="110" x2="540" y2="110"/><line x1="20" y1="155" x2="540" y2="155"/>
+  </g>
+  <g class="vlabel"><text x="20" y="48">Stream</text><text x="20" y="93">Image</text><text x="20" y="138">Inference</text><text x="20" y="183">Resources</text></g>
+  <rect x="330" y="34" width="110" height="18" rx="3" class="vbar v-stream"/><rect x="440" y="34" width="60" height="18" rx="3" class="vrec"/>
+  <rect x="150" y="79" width="90" height="18" rx="3" class="vbar v-image"/><rect x="240" y="79" width="60" height="18" rx="3" class="vrec"/>
+  <g class="vlabel small"><text x="110" y="222" text-anchor="middle">10 s</text><text x="230" y="222" text-anchor="middle">20 s</text><text x="350" y="222" text-anchor="middle">30 s</text><text x="470" y="222" text-anchor="middle">40 s</text></g>
+</svg>
+<figcaption>Example only, not a real run. A dark image, then a lost stream. Dashed boxes are the recovery check before an incident closes.</figcaption>
+</figure>`;
+
 const HOME = `
 <section class="hero">
-  <h1>Know when your camera or AI service stops working.</h1>
-  <p class="lede">When the Camera Lies watches a camera-based AI pipeline. It turns symptoms into incidents and writes a short report for each one: what was seen, the most likely cause, other possible causes, and what to check next.</p>
-  <div class="actions">
-    <a class="btn primary" href="#/overview">Open dashboard</a>
-    <a class="btn" href="#/manual">Read the manual</a>
+  <div class="hero-text">
+    <h1>Know when your camera or AI service stops working.</h1>
+    <p class="lede">When the Camera Lies watches a camera-based AI system, finds problems, and writes a short report for each one: what was seen, the most likely cause, other possible causes, and what to check next.</p>
+    <div class="actions">
+      <a class="btn primary" href="#/overview">Get started</a>
+      <a class="btn" href="#/manual">Read the user guide</a>
+    </div>
   </div>
-  <div class="note"><p><strong>What it does not do.</strong> It does not judge whether the AI's predictions are right. A camera can be healthy while the model is wrong. The dashboard says "Not evaluated" instead of guessing.</p></div>
+  ${HERO_VISUAL}
+</section>
+
+<section id="about-project" aria-labelledby="ab-h">
+  <h2 id="ab-h">About the project</h2>
+  <div class="prose">
+    <p><strong>The problem.</strong> Camera AI fails quietly. A camera freezes, the picture goes dark or blurry, the detector crashes, or the computer runs out of power. The screen can still look fine while the AI sees nothing useful, and people lose hours guessing which part broke.</p>
+    <p><strong>What this does.</strong> It checks the stream, the image, the detector service and the machine, groups related symptoms into one incident, and explains each incident in plain words with the evidence behind it. It only closes an incident after the problem has stayed away.</p>
+    <p><strong>What it does not do.</strong> It does not judge whether the AI's predictions are right. A healthy camera can still feed a wrong model, so the dashboard says "Not evaluated" instead of guessing.</p>
+  </div>
 </section>
 
 <section id="features" aria-labelledby="f-h">
-  <h2 id="f-h">What it watches</h2>
-  <div class="grid">
-    <div class="card stream"><h3>Stream health</h3><p>Missing frames, long gaps, a stalled stream, frozen video, delayed delivery and resolution changes.</p></div>
-    <div class="card image"><h3>Image quality</h3><p>Images that become too dark or blurred, compared with how the camera looked at the start of the run.</p></div>
-    <div class="card inference"><h3>Inference service</h3><p>Failed detector calls and slow responses. Seeing zero objects is not treated as a failure.</p></div>
-    <div class="card resource"><h3>Machine resources</h3><p>High CPU and memory use that could slow the pipeline down.</p></div>
-  </div>
-
-  <h2>What you get</h2>
-  <div class="grid">
-    <div class="card"><h3>One incident per problem</h3><p>Many small symptoms are grouped into a single incident with a clear start, end and severity.</p></div>
-    <div class="card"><h3>Reports that admit uncertainty</h3><p>Each report lists facts, a leading hypothesis, alternatives, the evidence still missing, and the next test to run.</p></div>
-    <div class="card"><h3>Recovery that is checked</h3><p>An incident is only marked resolved after the problem has stayed away for a set time.</p></div>
-    <div class="card"><h3>Built-in fault testing</h3><p>You can inject simulated faults into a video to see whether the monitor notices them. Anything simulated is labelled.</p></div>
+  <h2 id="f-h">Features</h2>
+  <div class="featlist">
+    <div><h3>Stream health</h3><p>Finds missing frames, long gaps, a stalled stream, frozen video, delayed delivery and resolution changes.</p></div>
+    <div><h3>Image quality</h3><p>Finds pictures that become too dark or blurred, compared with how the camera looked at the start.</p></div>
+    <div><h3>Inference service</h3><p>Finds failed or slow detector calls. Seeing zero objects is not treated as a failure.</p></div>
+    <div><h3>Machine resources</h3><p>Finds high CPU and memory use that could slow the pipeline down.</p></div>
+    <div><h3>Reports that admit uncertainty</h3><p>Each report lists facts, a likely cause, other causes, missing evidence, and the next test to run.</p></div>
+    <div><h3>Checked recovery</h3><p>An incident closes only after the problem has stayed away for a set time.</p></div>
+    <div><h3>Built-in fault testing</h3><p>Inject simulated faults into a video to see whether the monitor notices them. Simulated runs are always labelled.</p></div>
+    <div><h3>Live or recorded video</h3><p>Works on video files and on network streams (RTSP or HTTP) with automatic reconnect.</p></div>
   </div>
 </section>
 
-<section aria-labelledby="h-h">
+<section id="how" aria-labelledby="h-h">
   <h2 id="h-h">How it works</h2>
   <ol class="flow">
-    <li><strong>Watch</strong><span>Read every frame and measure the stream, the image, the detector and the machine.</span></li>
-    <li><strong>Group</strong><span>Combine related symptoms into one incident.</span></li>
-    <li><strong>Explain</strong><span>Write a report with evidence and uncertainty.</span></li>
-    <li><strong>Verify</strong><span>Confirm the problem is really gone before closing it.</span></li>
+    <li><strong>Watch</strong><span>Read every frame. Measure the stream, the image, the detector and the machine.</span></li>
+    <li><strong>Group</strong><span>Combine related symptoms into a single incident with a start time and severity.</span></li>
+    <li><strong>Explain</strong><span>Write a report with the evidence and what is still unknown.</span></li>
+    <li><strong>Verify</strong><span>Confirm the problem is really gone before closing the incident.</span></li>
   </ol>
-  <div class="note status"><p><strong>Current status.</strong> A working prototype. It has been tested on synthetic video and one public pedestrian video, with faults injected on purpose. It has not yet been tested on a real RTSP camera. Read the <a href="#/manual" data-goto="m-limits">limits</a> in the manual.</p></div>
+</section>
+
+<section id="start" aria-labelledby="s-h">
+  <h2 id="s-h">Get started</h2>
+  <div class="prose">
+    <p>The fastest way to see everything is the demo. It uses made-up video with simulated faults, so no camera is needed.</p>
+    <pre><code>pip install -e ".[web,test]"
+python -m scripts.demo</code></pre>
+    <p>To monitor your own video or camera, see the <a href="#/manual">user guide</a>. This dashboard shows the results of a monitoring run. It does not start one.</p>
+  </div>
+  <div class="actions"><a class="btn primary" href="#/overview">Open dashboard</a><a class="btn" href="#/about">Technical details</a></div>
+  <div class="note status"><p><strong>Current status.</strong> A working prototype. Tested on synthetic video and one public pedestrian video, with faults injected on purpose. Not yet tested on a real RTSP camera. See the <a href="#/about">limitations</a>.</p></div>
 </section>`;
+
+const ABOUT = `
+<h1>About and technical details</h1>
+<p class="lede">How the system works and how well it has been tested. This page is for readers who want the details.</p>
+<div class="prose about">
+<h2>Method</h2>
+<p>Four monitors produce <strong>observations</strong>, which are plain facts with a time. A separate incident engine decides what counts as an incident. Reports are written by fixed rules, not by a language model, so every statement can be traced to a measurement.</p>
+<ul>
+<li><strong>Stream:</strong> frame gaps, a 2 second stall timer, 10 identical frames in a row (frozen), delivery delay above 0.5 s.</li>
+<li><strong>Image:</strong> brightness and sharpness compared with a baseline. A change must last 10 frames, and leaving a problem uses a looser threshold so the state does not flicker.</li>
+<li><strong>Inference:</strong> service is down after 3 failed calls in a row, and slow after 3 calls above 0.5 s.</li>
+<li><strong>Machine:</strong> CPU or memory above 90% for 5 samples.</li>
+<li><strong>Incidents:</strong> Detected, Investigating, Recovering, Resolved. Resolving needs 6 quiet seconds by default.</li>
+</ul>
+
+<h2>Data and preprocessing</h2>
+<ul>
+<li><strong>Synthetic video</strong> (made with a fixed random seed) for the fault benchmark.</li>
+<li><strong>One public pedestrian video</strong> from the OpenCV sample data, 80 seconds, for a real-footage check.</li>
+<li><strong>coco128</strong>, a 128-image subset of COCO, for the detector check.</li>
+<li><strong>Preprocessing:</strong> frames are converted to grey. Brightness is the mean pixel value. Sharpness is the variance of the Laplacian divided by brightness squared, so plain darkening is not mistaken for blur. The baseline is the median of the first 30 frames. The detector runs on CPU at image size 640.</li>
+</ul>
+
+<h2>Evaluation and performance</h2>
+<div class="warnbox"><p><strong>Read this first.</strong> The fault tests use <strong>simulated</strong> faults on <strong>synthetic</strong> video, and the detector images were part of the model's training data. None of this is real-camera accuracy.</p></div>
+<ul>
+<li><strong>Fault benchmark:</strong> all 9 simulated faults found in 10 of 10 trials each, 0 false alarms in 800 simulated seconds. Detection delay ranged from 0.13 s (inference faults) to 4.4 s (CPU pressure).</li>
+<li><strong>Real video check:</strong> no incidents on the clean clip, and all 4 injected faults found with the default thresholds. One clip only.</li>
+<li><strong>Cost:</strong> about 1.7 ms per frame at 640x360 and 7 ms at 1280x720. In a 5-minute real-time run, about 5% of one CPU core and 11 MB over plain decoding.</li>
+<li><strong>Detector under degradation (leaky data):</strong> F1 0.59 on clean images, 0.53 when darkened to 0.15, 0.46 with moderate blur and 0.25 with heavy blur. Blur hurts detection sooner than darkness.</li>
+</ul>
+<p>Full tables are on the <a href="#/performance">Performance</a> page.</p>
+
+<h2>Known limitations</h2>
+<ul>
+<li>Not tested on a real RTSP camera. Thresholds are not tuned on real footage.</li>
+<li>The baseline is taken from the first 30 frames, so a camera that is already bad at the start gives a bad baseline.</li>
+<li>Frozen video is detected only when frames are byte-identical.</li>
+<li>Live sources cannot measure delivery delay.</li>
+<li>The dashboard is read-only, has no login and saves no image samples.</li>
+</ul>
+
+<h2>Credits</h2>
+<p>Built by the project owner with help from Claude (Anthropic). Uses OpenCV, NumPy, psutil, Ultralytics YOLO11, FastAPI and SQLite. The 15-part documentation in the <code>documentation/</code> folder has the full details.</p>
+</div>`;
 
 const MANUAL_SECTIONS = [
   ["m-start", "Quick start"], ["m-run", "Monitor a video or a live camera"], ["m-dash", "Reading the dashboard"],
@@ -47,7 +125,7 @@ const MANUAL_SECTIONS = [
 ];
 
 const MANUAL = `
-<h1>Manual</h1>
+<h1>User guide</h1>
 <p class="lede">Everything you need to run the monitor and read what it shows.</p>
 <nav class="toc" aria-label="Manual contents"><strong>Contents</strong><ol>${MANUAL_SECTIONS.map(([id, t]) => `<li><a href="#/manual" data-goto="${id}">${t}</a></li>`).join("")}</ol></nav>
 

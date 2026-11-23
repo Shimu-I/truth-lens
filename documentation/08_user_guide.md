@@ -44,9 +44,9 @@ Options: `--port`, `--host` (use `0.0.0.0` only on a trusted network, there is n
 
 | Page | Use it to |
 |---|---|
-| Home | Understand the project |
-| Features | See what it can do |
-| Manual | Read instructions inside the app |
+| Home | About the project, features, how it works, get started |
+| User guide | Read instructions inside the app |
+| About | Method, data, evaluation results and limitations |
 | Overview | See each layer now: active incident, no active incident, not monitored, unknown; predictions "not evaluated" |
 | Incidents | See a timeline per layer; filter by type, severity, state, time |
 | Incident detail | Read the report, timeline, baseline comparison, recovery evidence, log lines; export Markdown |

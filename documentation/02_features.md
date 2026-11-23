@@ -32,7 +32,7 @@ Simulated faults: interruption, stop, freeze, delay, darken, blur, inference fai
 
 ## Interfaces
 - **Command line:** `python -m app.run` (monitor), `python -m app.web` (dashboard), helper scripts.
-- **Web dashboard (read-only):** Home, Features, Manual, Overview, Incidents (timeline + filters), Incident detail, Performance, Configuration.
+- **Web dashboard (read-only):** a home page (about, features, how it works, get started), a User guide, an About page with technical details, and the dashboard pages: Overview, Incidents (timeline + filters), Incident detail, Performance, Configuration. Top navigation, no sidebar.
 - **HTTP API (read-only, JSON):** health, runs, overview, incidents, incident detail, report export, results, config.
 
 ## Other capabilities

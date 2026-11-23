@@ -14,7 +14,9 @@
     <nav aria-label="Main">
       <a href="#/" data-nav="home">Home</a>
       <a href="#/features" data-nav="features">Features</a>
-      <a href="#/manual" data-nav="manual">Manual</a>
+      <a href="#/how" data-nav="how">How it works</a>
+      <a href="#/manual" data-nav="manual">User guide</a>
+      <a href="#/about" data-nav="about">About</a>
       <a class="btn primary" href="#/overview" data-nav="dashboard">Open dashboard</a>
     </nav>
   </div>
@@ -40,7 +42,12 @@
   <main id="view" tabindex="-1">Loading…</main>
 </div>
 <footer class="foot"><div class="wrap">
-  <p>When the Camera Lies is a working prototype. It checks that the camera, the image and the AI service are healthy. It does not check that predictions are correct.</p>
+  <div class="foot-grid">
+    <div><strong>When the Camera Lies</strong><p>A reliability and diagnostic layer for camera-based AI. A working prototype: it checks that the camera, the image and the AI service are healthy. It does not check that predictions are correct.</p></div>
+    <div><strong>Project</strong><ul><li><a href="#/features">Features</a></li><li><a href="#/how">How it works</a></li><li><a href="#/manual">User guide</a></li><li><a href="#/about">About and technical details</a></li></ul></div>
+    <div><strong>Open</strong><ul><li><a href="#/overview">Dashboard</a></li><li><a href="#/incidents">Incidents</a></li><li><a href="#/performance">Performance</a></li><li><a href="#/config">Configuration</a></li></ul></div>
+    <div><strong>Documentation</strong><ul><li>The 15-part documentation is in the <code>documentation/</code> folder of the project.</li><li>Project owner and Claude (Anthropic), who helped build it.</li></ul></div>
+  </div>
 </div></footer>
 <script src="/static/site.js"></script>
 <script src="/static/app.js"></script>
