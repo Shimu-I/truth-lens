@@ -7,3 +7,4 @@ models/
 *.mp4
 *.db
 .env
+*.egg-info/

@@ -20,6 +20,32 @@ predictions correct. **It only monitors the first two.** Prediction correctness 
 
 Full documentation (15 short files) is in `documentation/`.
 
+## Project map
+
+```
+when-the-camera-lies/
+  README.md            quick start (this file)
+  PROGRESS.md          what was run, by whom, what is pending (the honest log)
+  pyproject.toml       install and dependencies (extras: web, yolo, test)
+  Dockerfile, docker-compose.yml   container files (written, never run)
+  app/                 the product
+    monitoring/          sources, stream/quality/inference/resource monitors, faults, detector
+    diagnostics/         incident engine and rule-based reports
+    runner.py, run.py    live pipeline and command line (python -m app.run)
+    storage.py           SQLite: runs, incidents, reports, cleanup
+    logging_setup.py     JSON logs, password hiding
+    api.py, web.py       read-only API and server (python -m app.web)
+    web/                 dashboard: index.html, app.css, app.js (app pages), site.js (home, manual)
+  evaluation/          benchmark and detector evaluation, plus results/ (generated)
+  scripts/             demo, overhead measurement, run cleanup, sample video, probes
+  tests/               unit/, integration/, fault_injection/ (184 tests)
+  docs/                working specs: benchmark and detection protocols, UI spec, project discussion
+  documentation/       the 15-part user and developer documentation (start at its README)
+  data/, models/       local only, not in git: videos, databases, YOLO weights
+```
+
+`docs/` holds the design papers written *before* building. `documentation/` explains the finished system.
+
 ## Install
 
     python -m venv .venv && . .venv/bin/activate
