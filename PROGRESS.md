@@ -299,6 +299,10 @@ Applied your UI/UX redesign brief to the existing dashboard: top bar with Home, 
 
 `README.md` rewritten in the guide's 16-section order (banner, badges, overview to license) with a real architecture diagram and four screenshots in `assets/`. `portfolio/PORTFOLIO.md` has the overview card and View Details page, trimmed from the README. Checked: the quoted clean-run output was reproduced. **Needs you:** your repository URL, your name and GitHub link, a licence, and the "My Contribution" paragraph (I cannot say what you personally did). The "tests passing" badge is a fixed label I wrote, not a live check.
 
+### Clean-install check (done by me)
+
+Unpacked the delivered archive into an empty folder, new virtualenv, `pip install -e ".[web,test]"` (this pulled newer libraries than I built with: OpenCV 5.1.0.95, NumPy 2.5.5, FastAPI 0.165.0). `pytest -q`: **179 passed, 2 skipped, 90 s**. `python -m scripts.demo --no-ui`: 3 simulated incidents, all resolved. Dashboard served; API health, overview, results and home page all answered. The 2 skips are the YOLO and detector-evaluation test files, which need the optional model. **Still not done on your computer.**
+
 ## Honest reading of these results
 
 - One run per scenario on a synthetic source: a smoke result, **not a benchmark**. No repeated trials, no confidence intervals, no CPU/memory numbers.
