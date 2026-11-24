@@ -27,7 +27,7 @@ On a computer without a GPU, install the CPU build of PyTorch first to save spac
 ```bash
 pytest -q
 ```
-Expected on a clean install: 179 passed, 2 skipped. The real-YOLO and detector-evaluation tests skip themselves until you add the `yolo` extra, `models/yolo11n.pt` and `data/bus.jpg`; with those, all 184 run. A warning about `httpx` and `starlette` is harmless. Tests that need the YOLO model or sample image skip themselves if `models/yolo11n.pt` or `data/bus.jpg` are missing.
+Expected on a clean install: 186 passed, 2 skipped. The real-YOLO and detector-evaluation tests skip themselves until you add the `yolo` extra, `models/yolo11n.pt` and `data/bus.jpg`; with those, all 191 run. A warning about `httpx` and `starlette` is harmless. Tests that need the YOLO model or sample image skip themselves if `models/yolo11n.pt` or `data/bus.jpg` are missing.
 
 ## Optional files (not in the archive)
 - `models/yolo11n.pt` (download from Ultralytics) for real-detector tests and runs.

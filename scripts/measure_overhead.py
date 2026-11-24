@@ -71,13 +71,19 @@ def main() -> int:
                                   detect_every=a.detect_every,
                                   run_meta={"source": a.video, "fps": fps, "duration_s": dur,
                                             "mode": "paced", "detector": a.detector})
-        return run_source(VideoFileSource(a.video, paced=True), pipe, paced=True)
+        out = run_source(VideoFileSource(a.video, paced=True), pipe, paced=True)
+        out["incident_details"] = [
+            {"id": i.id, "category": i.category, "start_s": round(i.start_ts, 2),
+             "end_s": None if i.end_ts is None else round(i.end_ts, 2),
+             "first_observation": (i.symptoms[0].kind, i.symptoms[0].detail) if i.symptoms else None}
+            for i in pipe.engine.incidents]
+        return out
 
     base, frames = sampled(decode_only)
     mon, summary = sampled(monitored)
     result = {"video": a.video, "video_s": round(dur, 1), "fps": fps, "detector": a.detector,
               "cpus": psutil.cpu_count(), "decode_only": base, "monitored": mon,
-              "frames": summary["frames"], "incidents": summary["incidents"],
+              "frames": summary["frames"], "incidents": summary["incidents"], "incident_details": summary.get("incident_details", []),
               "note": "single run, one machine; cpu% is of one core, summed over threads"}
     with open(a.out, "w") as f:
         json.dump(result, f, indent=2)

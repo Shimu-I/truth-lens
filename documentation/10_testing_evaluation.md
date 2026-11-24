@@ -2,12 +2,12 @@
 
 All numbers below were produced in my cloud workspace (2 vCPU). **None have been run on your computer yet.**
 
-## Automated tests: 184 passing
+## Automated tests: 191 passing
 | Group | Tests | What they check |
 |---|---|---|
-| Unit | 117 | One part at a time: quality metrics, stream, quality, inference and resource monitors, incident engine, reports, storage (including cleanup), logging, faults, runner, benchmark maths, detection metrics |
+| Unit | 123 | One part at a time: quality metrics, stream, quality, inference and resource monitors, incident engine, reports, storage (including cleanup), logging, faults, runner, benchmark maths, detection metrics |
 | Fault injection | 24 | Stream, inference and end-to-end incident scenarios with simulated faults |
-| Integration | 43 | API (19), live source (6), runner on real video files (9, incl. command line), crash recovery (1), persistence pipeline (3), real YOLO model (3), detection-eval smoke (2) |
+| Integration | 44 | API (20), live source (6), runner on real video files (9, incl. command line), crash recovery (1), persistence pipeline (3), real YOLO model (3), detection-eval smoke (2) |
 
 Notable tests: a **storage failure does not stop monitoring**; a **killed process leaves a readable database**; the **watchdog thread finds a stall in real time**; **passwords never appear in output or storage**.
 
@@ -36,7 +36,8 @@ OpenCV `vtest.avi`, 80 s. Clean run: 0 incidents. Clean run with real YOLO: 0 in
 
 ## Overhead
 - Per frame (synthetic, after warm-up): both monitors about 1.7 ms at 640x360 and 7.0 ms at 1280x720. YOLO11n on CPU: about 82 ms per call.
-- 5-minute real-time run, no detector: about +5% of one core and +11 MB over decoding alone; memory flat (76 to 88 MB). Five minutes cannot rule out a slow leak.
+- 5-minute real-time run, no detector: about +5% of one core and +11 MB over decoding alone; memory flat (76 to 88 MB).
+- 5-minute real-time run with YOLO11n every 3rd frame: 37.6% of one core against 1.7% for plain decoding (about +36%); memory 809 MB against 776 MB (about +33 MB) and flat over the run (809.0 to 809.2 MB). Detector calls averaged 94 ms (p95 113 ms) in an 80-second repeat. One "delivery delay" incident opened on the clean footage in the 5-minute run and was not reproduced (see Limitations). Five minutes cannot rule out a slow leak.
 
 ## Detector reliability under degradation (coco128, LEAKY)
 The detector was trained on these images, so scores are optimistic. Compare rows with each other only. 96 evaluation images, 729 boxes.

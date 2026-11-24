@@ -10,7 +10,7 @@ import time
 from typing import Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.diagnostics.incidents import EngineConfig, Incident, State
@@ -188,7 +188,19 @@ def create_app(db_path: str, results_dir: str = "evaluation/results") -> FastAPI
                     "baseline_comparison": comparison,
                     "report": dataclasses.asdict(report) if report else None,
                     "log_excerpts": [json.loads(x) for x in store.get_log_excerpts(run_id, incident_id)],
-                    "image_samples": []}
+                    "image_samples": [
+                        {**sm, "url": f"/api/incidents/{run_id}/{incident_id}/samples/{sm['index']}.jpg"}
+                        for sm in store.list_samples(run_id, incident_id)]}
+        return guarded(build)
+
+    @app.get("/api/incidents/{run_id}/{incident_id}/samples/{index}.jpg")
+    def sample(run_id: str, incident_id: str, index: int):
+        def build(store):
+            _load(store, run_id, incident_id)
+            jpg = store.get_sample(run_id, incident_id, index)
+            if jpg is None:
+                raise HTTPException(404, "No such image sample")
+            return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=300"})
         return guarded(build)
 
     @app.get("/api/incidents/{run_id}/{incident_id}/report.md")

@@ -49,6 +49,7 @@
 | `app/diagnostics/reports.py` | Rule-based reports |
 | `app/runner.py`, `app/run.py` | Live pipeline and command-line tool |
 | `app/storage.py` | SQLite persistence and cleanup |
+| `app/evidence.py` | Shrinks and encodes image samples |
 | `app/logging_setup.py` | JSON logging, password hiding, log ring buffer |
 | `app/api.py`, `app/web.py`, `app/web/` | API and dashboard |
 | `evaluation/` | Benchmark and detector evaluation |

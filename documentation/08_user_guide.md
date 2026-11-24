@@ -15,7 +15,7 @@ Output example (real run on a public video, no faults):
 frames=795 observations=0 store_errors=0 wall=2.8s (video 79.5s)
   no incidents
 ```
-Options: `--paced` real-time playback, `--detector yolo --detect-every 3`, `--name cam0`.
+Options: `--no-samples` (do not save images), `--paced` real-time playback, `--detector yolo --detect-every 3`, `--name cam0`.
 
 ## 3. Monitor a live camera
 ```bash

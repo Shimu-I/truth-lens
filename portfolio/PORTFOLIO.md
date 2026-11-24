@@ -13,7 +13,7 @@
 
 **Tech Stack:** Python · OpenCV · NumPy · YOLO11n · SQLite · FastAPI · HTML/CSS/JS · pytest
 
-**Results:** 9 of 9 simulated fault types found in 10 of 10 trials with 0 false alarms in 800 simulated seconds (synthetic video); 184 automated tests (179 run on a base install).
+**Results:** 9 of 9 simulated fault types found in 10 of 10 trials with 0 false alarms in 800 simulated seconds (synthetic video); 191 automated tests (186 run on a base install).
 
 **Links:** [GitHub: add your repository URL] | [Live Demo: none yet] | [View Details](#view-details)
 
@@ -65,4 +65,4 @@ All from simulated faults on synthetic video unless stated.
 | Detector F1 on leaky data | 0.59 clean, 0.53 dark, 0.46 blur, 0.25 heavy blur |
 
 ### Future Improvements
-Test and tune on real cameras, add a held-out detector evaluation, save image samples as evidence, and integrate with Frigate and MQTT.
+Test and tune on real cameras, add a held-out detector evaluation, add alerts, and integrate with Frigate and MQTT.

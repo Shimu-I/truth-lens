@@ -13,7 +13,7 @@
 ## What it does not do
 - It does not measure whether predictions are correct.
 - No Frigate, MQTT or go2rtc connection.
-- No image samples saved as evidence.
+- Image samples (2 per incident) may show people; they stay in the database until the run is deleted. Turn off with `--no-samples`.
 - The dashboard is read-only, has no login and polls (Overview refreshes every 5 s).
 - Settings cannot be edited in the dashboard.
 - Live sources cannot measure delivery delay (camera clocks are not trusted).
@@ -28,6 +28,7 @@
 - A killed monitor is not restarted automatically. Only the dashboard's "No update for 30 seconds" warning shows it.
 - Overhead was measured once, for 5 minutes, without a detector. A slow memory leak is not ruled out.
 - The 14.6 s slow first YOLO call seen once was never explained (it was not reproducible; a warm-up now hides it).
+- Once, in a 5-minute real-time run with YOLO on clean footage, a "delivery delay" incident opened and resolved. A repeat 80-second run had none, and the cause was not found (the pipeline may simply have fallen behind real time on a 2-vCPU machine). The measurement script now records incident details so a repeat can be explained.
 - Once, in a live-source test, an extra "delivery delay" incident appeared and was not explained. It did not return in 3 later runs.
 - Fault types not built: duplicate or delayed events, a real inference-process restart, real (non-simulated) CPU pressure.
 - Timeline text is readable on phones only by scrolling the chart sideways.

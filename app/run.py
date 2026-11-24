@@ -59,6 +59,7 @@ def main(argv: list[str]) -> int:
                     help="run the detector on every Nth frame")
     ap.add_argument("--db", default="data/incidents.db")
     ap.add_argument("--name", default="cam0", help="source/camera identifier stored with incidents")
+    ap.add_argument("--no-samples", action="store_true", help="do not save image samples as incident evidence (privacy)")
     ap.add_argument("--inject", action="append", default=[], metavar="SPEC")
     a = ap.parse_args(argv)
 
@@ -90,7 +91,7 @@ def main(argv: list[str]) -> int:
 
     pipe = MonitoringPipeline(
         fps, store=store, source_name=a.name, simulated=bool(faults), detector=detector,
-        detect_every=a.detect_every,
+        detect_every=a.detect_every, save_samples=not a.no_samples,
         run_meta={"source": redact(a.source), "fps": fps, "duration_s": duration,
                   "mode": "paced" if a.paced else "unpaced", "detector": a.detector})
     print(f"run {pipe.run_id}: {redact(a.source)} ({fps:.1f} fps, {duration:.1f} s), "

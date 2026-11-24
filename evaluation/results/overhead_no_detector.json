@@ -1,0 +1,28 @@
+{
+  "video": "data/real/vtest_x4.mp4",
+  "video_s": 318.0,
+  "fps": 10.0,
+  "detector": "none",
+  "cpus": 2,
+  "decode_only": {
+    "wall_s": 317.9,
+    "samples": 317,
+    "cpu_mean_pct": 1.5,
+    "cpu_p95_pct": 2.0,
+    "rss_mb_start": 76.3,
+    "rss_mb_end": 76.4,
+    "rss_mb_max": 76.4
+  },
+  "monitored": {
+    "wall_s": 317.9,
+    "samples": 317,
+    "cpu_mean_pct": 6.7,
+    "cpu_p95_pct": 8.0,
+    "rss_mb_start": 87.0,
+    "rss_mb_end": 87.9,
+    "rss_mb_max": 87.9
+  },
+  "frames": 3180,
+  "incidents": [],
+  "note": "single run, one machine; cpu% is of one core, summed over threads"
+}

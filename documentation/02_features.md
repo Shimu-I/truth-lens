@@ -38,5 +38,6 @@ Simulated faults: interruption, stop, freeze, delay, darken, blur, inference fai
 ## Other capabilities
 - Structured JSON logs with passwords hidden; log lines saved with each incident.
 - SQLite storage that survives a crash (tested with a real kill).
-- Run cleanup: keep the newest N runs.
+- Image samples: each incident saves a reference image and the last frame received (shrunk JPEGs, shown on the incident page).
+- Run cleanup: keep the newest N runs (also deletes their images).
 - Benchmark and detector-evaluation tools with written protocols.

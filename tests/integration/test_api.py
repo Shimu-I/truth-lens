@@ -112,7 +112,7 @@ def test_incident_detail_has_everything_the_page_needs(env):
     assert d["baseline_comparison"]["metric"] == "brightness" and d["baseline_comparison"]["ratio"] < 0.5
     rep = d["report"]
     assert all(rep[k] for k in ("facts", "leading_hypothesis", "alternatives", "missing_evidence", "next_test"))
-    assert len(d["log_excerpts"]) == 4 and d["image_samples"] == []
+    assert len(d["log_excerpts"]) == 4 and len(d["image_samples"]) == 2
     assert d["recovery_evidence"][0]["kind"] == "BRIGHTNESS_NORMAL"
 
 
@@ -190,3 +190,15 @@ def test_home_and_manual_assets_are_served(env):
     assert "/static/site.js" in html and 'id="appbar"' in html and "rail" not in html   # no sidebar
     site = c.get("/static/site.js")
     assert site.status_code == 200 and "Quick start" in site.text and "does not judge whether" in site.text
+
+
+def test_image_samples_are_served_as_jpeg(env):
+    c, run1, *_ = env
+    iid = c.get("/api/incidents", params={"category": "IMAGE_BRIGHTNESS_DEGRADED"}).json()["incidents"][0]["id"]
+    d = c.get(f"/api/incidents/{run1}/{iid}").json()
+    labels = [m["label"] for m in d["image_samples"]]
+    assert labels[0].startswith("Reference") and labels[1].startswith("Last frame")
+    r = c.get(d["image_samples"][0]["url"])
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg" and r.content[:2] == b"\xff\xd8"
+    assert c.get(f"/api/incidents/{run1}/{iid}/samples/9.jpg").status_code == 404
+    assert c.get(f"/api/incidents/{run1}/INC-9999/samples/0.jpg").status_code == 404

@@ -16,6 +16,7 @@ from typing import Optional
 
 from app.diagnostics.incidents import EngineConfig, IncidentEngine
 from app.diagnostics.reports import generate_report
+from app.evidence import encode_jpeg
 from app.logging_setup import RingBufferHandler, get_logger, log_event
 from app.monitoring.detector import Detector
 from app.monitoring.faults import inject
@@ -39,7 +40,7 @@ class MonitoringPipeline:
                  resource_cfg: ResourceConfig = ResourceConfig(),
                  engine_cfg: EngineConfig = EngineConfig(),
                  sampler=None, flush_every_s: float = 5.0,
-                 run_meta: Optional[dict] = None) -> None:
+                 run_meta: Optional[dict] = None, save_samples: bool = True) -> None:
         if detect_every < 1:
             raise ValueError("detect_every must be >= 1")
         self.store, self.run_id = store, run_id or new_run_id()
@@ -62,6 +63,11 @@ class MonitoringPipeline:
         self._flush_every = flush_every_s
         self._last_flush = time.monotonic()
         self._lock = threading.Lock()
+        self.save_samples = save_samples and store is not None
+        self._ref: Optional[tuple[float, object]] = None     # (ts, image) near the end of the baseline window
+        self._last: Optional[tuple[float, object]] = None    # most recent frame received
+        self._sampled: set[str] = set()                      # incident ids already captured
+        self._pending_samples: dict[str, list] = {}
         if self.store is not None and run_meta is not None:
             try:
                 self.store.save_run(self.run_id, name=source_name, simulated=simulated, **run_meta)
@@ -75,6 +81,26 @@ class MonitoringPipeline:
             self.engine.advance(o.ts)
             self.engine.ingest(o, self.source_name)
             self.observations.append(o)
+        self._capture_samples()
+
+    def _capture_samples(self) -> None:
+        """When an incident first appears, keep a reference image and the last frame received."""
+        if not self.save_samples:
+            return
+        for inc in self.engine.incidents:
+            if inc.id in self._sampled:
+                continue
+            self._sampled.add(inc.id)
+            items = []
+            try:
+                if self._ref is not None:
+                    items.append(("Reference: a frame from the start of the run", self._ref[0], encode_jpeg(self._ref[1])))
+                if self._last is not None:
+                    items.append(("Last frame received when this incident opened", self._last[0], encode_jpeg(self._last[1])))
+            except ValueError as e:
+                log_event(self._logger, logging.WARNING, "could not save image sample", error=str(e), incident=inc.id)
+            if items:
+                self._pending_samples[inc.id] = items
 
     def _flush(self) -> None:
         self._last_flush = time.monotonic()
@@ -85,6 +111,9 @@ class MonitoringPipeline:
                 self.store.save_incident(self.run_id, inc, self._ring.excerpts_for(inc.id))
                 self.store.save_report(self.run_id, generate_report(
                     inc, self.engine.incidents, inference_monitored=self.detector is not None))
+            for inc_id in list(self._pending_samples):
+                self.store.save_samples(self.run_id, inc_id, self._pending_samples[inc_id])
+                del self._pending_samples[inc_id]
             self.store.touch_run(self.run_id)
         except StoreError as e:
             self.store_errors += 1
@@ -104,6 +133,9 @@ class MonitoringPipeline:
                 obs += self.inference.observations[self._seen_inf:]
                 self._seen_inf = len(self.inference.observations)
             self.frames += 1
+            self._last = (frame.recv_ts, frame.image)
+            if self.frames == 30 and self._ref is None:
+                self._ref = (frame.recv_ts, frame.image.copy())
             self._handle(obs)
             self._maybe_flush()
 

@@ -8,7 +8,7 @@
 5. **Longer overhead tests** (hours, with the detector on) to look for memory leaks.
 
 ## Planned features
-- Save image samples as evidence for each incident, with a retention policy.
+- Per-incident sample count and size settings; automatic age-based deletion (today: delete or prune whole runs).
 - Integration with Frigate, go2rtc and MQTT (read their pinned documentation first).
 - Alerts (email, chat or MQTT) when an incident opens.
 - Edit thresholds in the dashboard, with a clear record of changes.

@@ -219,3 +219,9 @@ h2 { padding-top: 0; }
   .featlist { grid-template-columns: minmax(0, 1fr); }
   .foot-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.samples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 10px 0; }
+.samples figure { margin: 0; }
+.samples img { width: 100%; height: auto; display: block; border: 1px solid var(--rule); border-radius: 8px; background: var(--neutro); }
+.samples figcaption { font-size: 16px; color: var(--muted); margin-top: 6px; }
+@media (max-width: 860px) { .samples { grid-template-columns: minmax(0, 1fr); } }

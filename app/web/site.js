@@ -111,7 +111,7 @@ const ABOUT = `
 <li>The baseline is taken from the first 30 frames, so a camera that is already bad at the start gives a bad baseline.</li>
 <li>Frozen video is detected only when frames are byte-identical.</li>
 <li>Live sources cannot measure delivery delay.</li>
-<li>The dashboard is read-only, has no login and saves no image samples.</li>
+<li>The dashboard is read-only and has no login. Incident image samples may show people; use <code>--no-samples</code> to turn them off.</li>
 </ul>
 
 <h2>Credits</h2>
@@ -214,6 +214,7 @@ python -m scripts.demo</code></pre>
 <li>It checks that the camera, image and AI service are healthy. It does not check that predictions are correct.</li>
 <li>Tested on synthetic video and one public clip, with simulated faults. Not tested on a real RTSP camera yet.</li>
 <li>Thresholds have not been tuned on your own footage. Expect some false alarms or misses until they are.</li>
-<li>The dashboard is read-only, has no login and shows no image samples. Keep it on <code>127.0.0.1</code> or a trusted network.</li>
+<li>The dashboard is read-only and has no login. Keep it on <code>127.0.0.1</code> or a trusted network.</li>
+<li>Each incident saves two shrunk images (a reference from the start and the last frame received). They may show people. Turn this off with <code>--no-samples</code>; deleting a run deletes its images.</li>
 </ul>
 </div>`;

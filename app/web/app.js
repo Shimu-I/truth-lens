@@ -201,6 +201,9 @@ async function pageIncident(runId, id) {
   const sym = d.symptoms.length ? `<div class="scroll"><table><thead><tr><th>Observation</th><th class="num">Time</th><th>Measurements</th></tr></thead><tbody>${d.symptoms.map((s) => `<tr><td>${esc(s.kind)}</td><td class="num">${fmtT(s.ts)}</td><td>${detail(s)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="empty">No observations recorded.</p>`;
   const rec = d.recovery_evidence.length ? `<h3>Recovery evidence</h3><div class="scroll"><table><thead><tr><th>Observation</th><th class="num">Time</th><th>Measurements</th></tr></thead><tbody>${d.recovery_evidence.map((s) => `<tr><td>${esc(s.kind)}</td><td class="num">${fmtT(s.ts)}</td><td>${detail(s)}</td></tr>`).join("")}</tbody></table></div>` : "";
   const logs = d.log_excerpts.length ? d.log_excerpts.map((l) => `<div class="logline" title="${esc(JSON.stringify(l))}">${esc(l.level)} ${esc(l.message)}${l.context && l.context.at_ts !== undefined ? ` (at ${fmtT(l.context.at_ts)})` : ""}</div>`).join("") : `<p class="empty">No log lines were stored for this incident.</p>`;
+  const samples = d.image_samples.length
+    ? `<p class="small muted">Shrunk copies saved when the incident opened.${d.simulated ? " This run is simulated, so these images include the injected fault." : ""} They may show people; delete the run to remove them.</p><div class="samples">${d.image_samples.map((m) => `<figure><img src="${esc(m.url)}" alt="${esc(m.label)}" loading="lazy"><figcaption>${esc(m.label)}${m.ts !== null && m.ts !== undefined ? ` (${fmtT(m.ts)})` : ""}</figcaption></figure>`).join("")}</div>`
+    : `<p class="empty">No image samples were saved for this incident (older run, or saving was turned off with <code>--no-samples</code>).</p>`;
   return `<p class="small"><a href="#/incidents">All incidents</a></p>` +
     `<h1>${esc(cat(d.category))}${simTag(d.simulated)}</h1>` +
     `<p class="lede">${esc(d.id)} in run ${esc(d.run_id)}. ${sevIcon(d.severity)}, ${d.ongoing ? `<span class="ongoing">${esc(STATE[d.state])}</span>` : "Resolved"}, ${esc(LAYER_NAME[d.layer] || d.layer)} layer.</p>` +
@@ -208,7 +211,7 @@ async function pageIncident(runId, id) {
     tl + `<ol class="steps">${steps}</ol>` + `<h2>Diagnosis</h2>` + prose + cmp +
     `<h2>Observations</h2>${sym}${rec}` +
     `<h2>Log excerpts</h2><p class="small muted">Log times are wall-clock; incident times are on the run's timeline.</p>${logs}` +
-    `<h2>Image samples</h2><p class="empty">No image samples were saved for this incident.</p>`;
+    `<h2>Image samples</h2>` + samples;
 }
 
 function fBar(label, f1, ci) {

@@ -6,7 +6,7 @@
 <p align="center">Finds, explains and verifies failures in camera-based AI systems.</p>
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.10%2B-blue">
-  <img src="https://img.shields.io/badge/tests-184-brightgreen">
+  <img src="https://img.shields.io/badge/tests-191-brightgreen">
   <img src="https://img.shields.io/badge/status-working%20prototype-orange">
   <img src="https://img.shields.io/badge/license-not%20chosen%20yet-lightgrey">
 </p>
@@ -25,6 +25,7 @@ Keep three questions apart: is the infrastructure working, is the input suitable
 - One incident per problem, with a checked recovery before it is marked resolved
 - Rule-based reports: facts, likely cause, alternatives, missing evidence, next test
 - Simulated fault injection to test the monitor itself (always labelled)
+- Two image samples saved per incident as evidence (can be turned off)
 - Video files and live streams (RTSP/HTTP) with reconnect; read-only web dashboard
 
 ## 5. System Architecture
@@ -68,7 +69,7 @@ Keep three questions apart: is the infrastructure working, is the input suitable
 tar xzf when-the-camera-lies.tar.gz && cd when-the-camera-lies   # or: git clone <your repo URL>
 python -m venv .venv && source .venv/bin/activate                # Windows: .venv\Scripts\activate
 pip install -e ".[web,test]"                                      # add ,yolo for the real detector
-pytest -q                                                         # expect 179 passed, 2 skipped (184 with the yolo extra)
+pytest -q                                                         # expect 186 passed, 2 skipped (191 with the yolo extra)
 ```
 
 ## 10. Usage
@@ -89,7 +90,7 @@ All results come from **simulated faults on synthetic video** unless stated. Not
 | False alarms, fault-free | 0 in 800 simulated seconds |
 | Detection delay | 0.13 s (inference faults) to 4.4 s (CPU pressure) |
 | Real public video, 4 injected faults | 4/4 found, 0 incidents on the clean clip (one clip) |
-| Cost | about +5% of one CPU core, +11 MB (5 min, no detector) |
+| Cost, 5 min real time | no detector: +5% of one core, +11 MB. YOLO every 3rd frame: +36% of one core, +33 MB, memory flat |
 | Detector F1, clean vs heavy blur | 0.59 vs 0.25 (**leaky** `coco128`, compare only) |
 
 ## 12. Project Structure
@@ -108,13 +109,13 @@ PROGRESS.md     what was run, by whom, what is pending
 - Not tested on a real RTSP camera; thresholds are not tuned on real footage.
 - Only one public real video was used; all faults are simulated.
 - The detector evaluation uses data the model was trained on.
-- The dashboard is read-only, has no login, and saves no image samples.
+- The dashboard is read-only and has no login. Image samples may show people (turn off with `--no-samples`).
 - Docker files are written but have never been run.
 
 ## 14. Future Improvements
 - Test and tune on real cameras (day, night, dirty lens)
 - Held-out detector evaluation
-- Image samples as evidence; alerts; editable settings
+- Alerts; editable settings; dashboard login
 - Frigate, go2rtc and MQTT integration
 
 ## 15. Contributors

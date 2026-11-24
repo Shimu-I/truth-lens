@@ -35,6 +35,11 @@ CREATE TABLE IF NOT EXISTS runs (
     mode TEXT NOT NULL, detector TEXT NOT NULL, simulated INTEGER NOT NULL,
     started_at REAL NOT NULL, updated_at REAL NOT NULL, status TEXT NOT NULL, summary TEXT
 );
+CREATE TABLE IF NOT EXISTS samples (
+    run_id TEXT NOT NULL, incident_id TEXT NOT NULL, idx INTEGER NOT NULL,
+    label TEXT NOT NULL, ts REAL, jpeg BLOB NOT NULL,
+    PRIMARY KEY (run_id, incident_id, idx)
+);
 CREATE INDEX IF NOT EXISTS idx_incidents_filter ON incidents (category, severity, start_ts);
 """
 
@@ -212,6 +217,34 @@ class IncidentStore:
     def get_run(self, run_id: str) -> Optional[dict]:
         return next((r for r in self.list_runs() if r["run_id"] == run_id), None)
 
+    # -- image samples ---------------------------------------------------------
+    def save_samples(self, run_id: str, incident_id: str, samples: list[tuple[str, Optional[float], bytes]]) -> None:
+        """Replace the samples of one incident. Each item is (label, ts, jpeg_bytes)."""
+        try:
+            with self._db:
+                self._db.execute("DELETE FROM samples WHERE run_id=? AND incident_id=?", (run_id, incident_id))
+                self._db.executemany("INSERT INTO samples VALUES (?,?,?,?,?,?)",
+                                     [(run_id, incident_id, i, label, ts, sqlite3.Binary(jpg))
+                                      for i, (label, ts, jpg) in enumerate(samples)])
+        except sqlite3.Error as e:
+            raise StoreError(f"cannot save samples for {incident_id}: {e}") from e
+
+    def list_samples(self, run_id: str, incident_id: str) -> list[dict]:
+        try:
+            rows = self._db.execute("SELECT idx, label, ts FROM samples WHERE run_id=? AND incident_id=? ORDER BY idx",
+                                    (run_id, incident_id)).fetchall()
+        except sqlite3.Error as e:
+            raise StoreError(f"cannot list samples: {e}") from e
+        return [{"index": r["idx"], "label": r["label"], "ts": r["ts"]} for r in rows]
+
+    def get_sample(self, run_id: str, incident_id: str, idx: int) -> Optional[bytes]:
+        try:
+            r = self._db.execute("SELECT jpeg FROM samples WHERE run_id=? AND incident_id=? AND idx=?",
+                                 (run_id, incident_id, idx)).fetchone()
+        except sqlite3.Error as e:
+            raise StoreError(f"cannot read sample: {e}") from e
+        return None if r is None else bytes(r["jpeg"])
+
     # -- retention --------------------------------------------------------------
     def delete_run(self, run_id: str) -> int:
         """Remove one run and everything stored for it. Returns the number of incidents removed."""
@@ -219,6 +252,7 @@ class IncidentStore:
             with self._db:
                 n = self._db.execute("SELECT COUNT(*) FROM incidents WHERE run_id=?", (run_id,)).fetchone()[0]
                 self._db.execute("DELETE FROM reports WHERE run_id=?", (run_id,))
+                self._db.execute("DELETE FROM samples WHERE run_id=?", (run_id,))
                 self._db.execute("DELETE FROM incidents WHERE run_id=?", (run_id,))
                 self._db.execute("DELETE FROM runs WHERE run_id=?", (run_id,))
             return n

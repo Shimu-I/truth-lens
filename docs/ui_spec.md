@@ -93,4 +93,4 @@ Below 820 px the rail becomes a top bar, tables turn into stacked rows, and lane
 
 ## Not in this version
 
-Editing configuration, starting or stopping runs, authentication, image samples, retention controls, live push updates (the page refreshes by polling every 5 s on Overview), multi-camera views.
+Editing configuration, starting or stopping runs, authentication, retention controls, live push updates (the page refreshes by polling every 5 s on Overview), multi-camera views.

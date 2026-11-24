@@ -35,9 +35,10 @@ Run scripts from the project root with `python -m scripts.<name>` (not `python s
 | M13 live/RTSP source, overhead measurement, crash test, retention, demo script | ✅ | ✅ (not against a real RTSP camera) | ⬜ |
 | M14 UI redesign: Home, Features, Manual, no sidebar, larger text, your colour palette | ✅ | ✅ screenshots checked (desktop 1280, phone 390) | ⬜ |
 | M15 documentation folder (15 files, simple English) | ✅ | n/a | ⬜ |
+| M17 image samples + retention, YOLO overhead, CI workflow, demo video | ✅ | ✅ (CI workflow not run) | ⬜ |
 | Frigate/MQTT, tuning on your own footage, Docker run | ⏳ | ❌ | ⬜ |
 
-Automated tests: **184 passing in my workspace**. Passing on your laptop: **unknown, nobody has run them there.**
+Automated tests: **191 passing in my workspace**. Passing on your laptop: **unknown, nobody has run them there.**
 
 ---
 
@@ -302,6 +303,18 @@ Applied your UI/UX redesign brief to the existing dashboard: top bar with Home, 
 ### Clean-install check (done by me)
 
 Unpacked the delivered archive into an empty folder, new virtualenv, `pip install -e ".[web,test]"` (this pulled newer libraries than I built with: OpenCV 5.1.0.95, NumPy 2.5.5, FastAPI 0.165.0). `pytest -q`: **179 passed, 2 skipped, 90 s**. `python -m scripts.demo --no-ui`: 3 simulated incidents, all resolved. Dashboard served; API health, overview, results and home page all answered. The 2 skips are the YOLO and detector-evaluation test files, which need the optional model. **Still not done on your computer.**
+
+## Milestone 17: image samples, YOLO overhead, CI file, demo video
+
+| Item | Claude ran | You ran | Result |
+|---|---|---|---|
+| Image samples: each incident saves a reference frame (30th frame) and the last frame received, shrunk to at most 640 px JPEG; shown on the incident page; `--no-samples` turns it off; deleted with the run | ✅ | ⬜ | 7 new tests (encoding, storage, retention, pipeline capture, API, jpeg served). A test checks the saved image of a darkening incident is really darker than the reference |
+| Privacy | n/a | n/a | frames from a real camera can show people; they stay in the database until the run is deleted or pruned |
+| Full suite | ✅ | ⬜ | **191 passed** (186 on a base install without YOLO) |
+| 5-minute real-time run with YOLO11n every 3rd frame | ✅ | ⬜ | CPU 37.6% of one core vs 1.7% decode only (+36%); RSS 809 MB vs 776 MB (+33 MB), flat 809.0 to 809.2 MB; 3180 frames. Files: `evaluation/results/overhead_yolo.json`, `overhead_no_detector.json` |
+| **Unexplained:** that run opened one FRAME_DELIVERY_DELAY incident on clean footage | ✅ | ⬜ | an 80 s repeat (265 detector calls, mean 94 ms, p95 113 ms) had no incident. Cause not found; the script now records incident details for next time. Counts as a possible false alarm under load |
+| `.github/workflows/tests.yml` (Python 3.10 and 3.12) | ❌ not run | ⬜ | written, YAML parses, **never executed on GitHub**; the tests badge is still a fixed label |
+| Demo video (scripted walkthrough of the real UI, 54 s, 1280x760) | ✅ | ⬜ | `demo.mp4`; shows the simulated demo run, not a real camera |
 
 ## Honest reading of these results
 
