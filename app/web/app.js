@@ -118,6 +118,7 @@ async function pageOverview() {
   if (!o.run) return emptyNoRuns();
   const r = o.run;
   banner(o.stale ? `<p><strong>No update for over 30 seconds.</strong> This run is marked as running but nothing has been written since ${esc(fmtWall(r.updated_at))}.</p><p class="small">The runner may have stopped. Check the terminal where <code>python -m app.run</code> was started.</p>` : "", true);
+  state.layerStatus = Object.fromEntries(LAYERS.map((l) => [l, o.layers[l].status]));
   const stateText = (l) => {
     const s = o.layers[l];
     if (s.status === "incident") return `${s.ongoing} active incident${s.ongoing > 1 ? "s" : ""}`;
@@ -130,6 +131,7 @@ async function pageOverview() {
   const status = r.status === "running" ? `running, last update ${esc(fmtWall(r.updated_at))}` : r.status === "finished" ? `finished ${esc(fmtWall(r.updated_at))}` : "status unknown";
   return `<h1>Overview</h1><p class="lede">${runLine(r)}. ${status}.</p>` +
     `<div class="layers" role="group" aria-label="State of each layer">${strip}</div>` +
+    `<h2>Pipeline view</h2><div class="scene3d tall" id="ov3d"><p class="empty">Loading the 3D view…</p></div><p class="small muted scene-cap" data-cap></p>` +
     `<p class="small muted">Infrastructure and input checks run continuously. Whether predictions are correct needs labelled data and is not measured here.</p>` +
     `<h2>${r.status === "finished" ? "Still active when the run ended" : "Active incidents"}</h2>${incidentList(o.active, r.status === "finished" ? "Nothing was still active when the run ended." : "No active incidents.")}` +
     `<h2>Recent incidents</h2>${incidentList(o.recent, "No resolved incidents in this run.")}`;
@@ -269,10 +271,58 @@ function parseRoute() {
   return { name: parts[0] || "home", args: parts.slice(1) };
 }
 let renderToken = 0;
+
+// ---- 3D pipeline view (Three.js, loaded only when a page needs it) ----
+state.scenes = {};
+let p3dPromise = null;
+function loadPipeline3D() {
+  if (window.Pipeline3D) return Promise.resolve(window.Pipeline3D);
+  if (!p3dPromise) p3dPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "/static/vendor/pipeline3d.js";
+    s.onload = () => resolve(window.Pipeline3D);
+    s.onerror = () => { p3dPromise = null; reject(new Error("3D view could not be loaded")); };
+    document.head.appendChild(s);
+  });
+  return p3dPromise;
+}
+function disposeScenes() {
+  for (const k of Object.keys(state.scenes)) { try { state.scenes[k].inst.destroy(); } catch (e) { /* already gone */ } delete state.scenes[k]; }
+}
+const SCENE_HINT = "Drag to rotate. Hover, tap or press Tab on a part to see what it does.";
+async function attachScene(key, slotId, status, onSelect, hint) {
+  const slot = document.getElementById(slotId);
+  if (!slot) return;
+  const cap = slot.parentElement.querySelector("[data-cap]");
+  const say = (t) => { if (cap) cap.textContent = t; };
+  const existing = state.scenes[key];
+  if (existing) {                                   // a background refresh replaced the page: keep the live scene
+    slot.replaceWith(existing.slot);
+    existing.slot.parentElement.querySelector("[data-cap]") && (existing.cap = existing.slot.parentElement.querySelector("[data-cap]"));
+    existing.inst.update(status);
+    return;
+  }
+  try {
+    const P = await loadPipeline3D();
+    if (!slot.isConnected) return;                  // the user already left this page
+    slot.replaceChildren();
+    const inst = P.mount(slot, {
+      status, onSelect,
+      onHover: (id, desc) => { const c = (state.scenes[key] && state.scenes[key].cap) || cap; if (c) c.textContent = desc || hint; },
+    });
+    state.scenes[key] = { inst, slot, cap };
+    slot.classList.add("is-3d");
+    say(hint);
+  } catch (err) {
+    say("The 3D view needs WebGL, which is not available here. The page works without it.");
+  }
+}
+
 async function render(refresh = false) {
   const token = ++renderToken;
   clearInterval(state.timer);
   const { name, args } = parseRoute();
+  if (!refresh) disposeScenes();
   const view = $("#view");
   const SITE = ["home", "features", "how", "start", "manual", "about"];
   const SECTION = { features: "features", how: "how", start: "start" };
@@ -291,6 +341,10 @@ async function render(refresh = false) {
     const titles = { manual: "User guide", about: "About" };
     document.title = titles[name] ? titles[name] + " | When the Camera Lies" : "When the Camera Lies";
     if (SECTION[name]) document.getElementById(SECTION[name]).scrollIntoView(); else if (!refresh) window.scrollTo(0, 0);
+    if (document.getElementById("hero3d")) {
+      const pin = (id) => { const d = { source: "Frames come in from a video file or a live camera stream.", stream: "Stream health: gaps, a stalled stream, frozen video, delayed delivery.", image: "Image quality: pictures that become too dark or blurred.", inference: "Inference service: failed or slow detector calls.", resource: "Machine resources: high CPU and memory use.", engine: "Groups symptoms into one incident per problem and checks recovery.", reports: "A short report per incident: facts, likely cause, alternatives, next test.", store: "A database that the dashboard reads. It never changes it." }; const c = document.querySelector("[data-cap]"); if (c && d[id]) c.textContent = d[id]; };
+      attachScene("hero", "hero3d", null, pin, "Example flow, not live data. " + SCENE_HINT);
+    }
     return;
   }
   document.title = "Dashboard | When the Camera Lies";
@@ -309,7 +363,12 @@ async function render(refresh = false) {
     setConn(true);
     view.innerHTML = html;
     if (name === "incidents") bindIncidents();
-    if (name === "overview") state.timer = setInterval(() => render(true), 5000);
+    if (name === "overview") {
+      state.timer = setInterval(() => render(true), 5000);
+      const go = { source: "#/manual", stream: "#/incidents", image: "#/incidents", inference: "#/incidents", resource: "#/incidents", engine: "#/incidents", reports: "#/incidents", store: "#/performance" };
+      attachScene("ov", "ov3d", state.layerStatus, (id) => { location.hash = go[id] || "#/incidents"; },
+        "Colours show this run: red is an active incident, faded is not monitored. The moving dots show the direction of data, not how much. Click a part to open the related page. " + SCENE_HINT);
+    }
   } catch (err) {
     if (token !== renderToken) return;
     if (!refresh) view.textContent = "";

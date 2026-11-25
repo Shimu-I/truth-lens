@@ -2,7 +2,7 @@
 
 All numbers below were produced in my cloud workspace (2 vCPU). **None have been run on your computer yet.**
 
-## Automated tests: 191 passing
+## Automated tests: 192 passing
 | Group | Tests | What they check |
 |---|---|---|
 | Unit | 123 | One part at a time: quality metrics, stream, quality, inference and resource monitors, incident engine, reports, storage (including cleanup), logging, faults, runner, benchmark maths, detection metrics |

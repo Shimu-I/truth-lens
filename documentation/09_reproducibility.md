@@ -13,7 +13,7 @@ pip install -e ".[web,test]"
 ```bash
 pytest -q
 ```
-Expect 186 passed and 2 skipped on a clean install (all 191 with the YOLO extra, model and sample image). Several tests run in real time (up to about 18 s each) and one kills a process on purpose (about 14 s). A very busy machine can make the real-time tests fail on timing. Tests that need the YOLO model or `data/bus.jpg` skip themselves if those files are missing.
+Expect 187 passed and 2 skipped on a clean install (all 192 with the YOLO extra, model and sample image). Several tests run in real time (up to about 18 s each) and one kills a process on purpose (about 14 s). A very busy machine can make the real-time tests fail on timing. Tests that need the YOLO model or `data/bus.jpg` skip themselves if those files are missing.
 
 ## 3. Reproduce the fault benchmark (synthetic, simulated)
 ```bash

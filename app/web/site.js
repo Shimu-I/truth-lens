@@ -2,7 +2,7 @@
 /* Static pages: no API calls, so they work even when no database has any runs. */
 const HERO_VISUAL = `
 <figure class="visual">
-<svg viewBox="0 0 560 250" role="img" aria-label="Example incident timeline with four layers. Image problem from 8 to 15 seconds, stream problem from 24 to 32 seconds.">
+<div class="scene3d" id="hero3d"><svg viewBox="0 0 560 250" role="img" aria-label="Example incident timeline with four layers. Image problem from 8 to 15 seconds, stream problem from 24 to 32 seconds.">
   <g class="vgrid">
     <line x1="110" y1="20" x2="110" y2="200"/><line x1="230" y1="20" x2="230" y2="200"/><line x1="350" y1="20" x2="350" y2="200"/><line x1="470" y1="20" x2="470" y2="200"/>
     <line x1="20" y1="65" x2="540" y2="65"/><line x1="20" y1="110" x2="540" y2="110"/><line x1="20" y1="155" x2="540" y2="155"/>
@@ -11,8 +11,8 @@ const HERO_VISUAL = `
   <rect x="330" y="34" width="110" height="18" rx="3" class="vbar v-stream"/><rect x="440" y="34" width="60" height="18" rx="3" class="vrec"/>
   <rect x="150" y="79" width="90" height="18" rx="3" class="vbar v-image"/><rect x="240" y="79" width="60" height="18" rx="3" class="vrec"/>
   <g class="vlabel small"><text x="110" y="222" text-anchor="middle">10 s</text><text x="230" y="222" text-anchor="middle">20 s</text><text x="350" y="222" text-anchor="middle">30 s</text><text x="470" y="222" text-anchor="middle">40 s</text></g>
-</svg>
-<figcaption>Example only, not a real run. A dark image, then a lost stream. Dashed boxes are the recovery check before an incident closes.</figcaption>
+</svg></div>
+<figcaption data-cap>Example only, not a real run. A dark image, then a lost stream. Dashed boxes are the recovery check before an incident closes.</figcaption>
 </figure>`;
 
 const HOME = `

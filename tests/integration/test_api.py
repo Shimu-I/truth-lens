@@ -202,3 +202,10 @@ def test_image_samples_are_served_as_jpeg(env):
     assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg" and r.content[:2] == b"\xff\xd8"
     assert c.get(f"/api/incidents/{run1}/{iid}/samples/9.jpg").status_code == 404
     assert c.get(f"/api/incidents/{run1}/INC-9999/samples/0.jpg").status_code == 404
+
+
+def test_3d_bundle_is_served_offline(env):
+    c = env[0]
+    r = c.get("/static/vendor/pipeline3d.js")
+    assert r.status_code == 200 and len(r.content) > 100_000 and "Pipeline3D" in r.text
+    assert "cdn" not in c.get("/").text.lower()          # no CDN: works without internet

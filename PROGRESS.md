@@ -329,6 +329,13 @@ Unpacked the delivered archive into an empty folder, new virtualenv, `pip instal
 - Reports say nothing about detection accuracy; they only state whether the inference service looked healthy (when run with inference monitoring).
 - A bug found while running: the incident start time was the confirmation time, not the onset. Fixed (66 tests pass after the fix).
 
+## Milestone 3D: interactive 3D pipeline view
+
+- Built: Three.js 0.187 (latest on npm at the time) + esbuild 0.28 bundle at `app/web/vendor/pipeline3d.js` (offline, no CDN). Home hero and Overview "Pipeline view": drag to rotate, hover/focus for a caption, click to open the matching page, labels are real HTML text, incident layers glow red from live status.
+- Honest notes: the moving dots show direction of flow, not data volume. The hero is an example, not live data. Needs WebGL; otherwise a static picture is shown. Respects reduced-motion. Replaced deprecated `THREE.Clock`.
+- Verified by me: Playwright in headless Chromium with software WebGL (canvas, 8 labels, hover, click, refresh, cleanup on leaving, no console errors, no horizontal scroll on a phone width). New API test serves the bundle. Full suite: 192 passed.
+- Not verified: real GPU, real phones, other browsers. 🧑 ⬜ Please open Home and Overview on your PC and tell me if it feels right.
+
 ## Not run / not verified
 
 - ⬜ Anything on **your** laptop (see "You ran" columns).

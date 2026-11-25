@@ -9,6 +9,7 @@
 | Detector (optional) | Ultralytics YOLO11n (CPU) | Small, popular, runs without a GPU |
 | Storage | SQLite (WAL mode) | No server to install; one file; readable while another process writes |
 | API | FastAPI + Uvicorn | Small, typed, easy to test |
+| Interactive 3D view | Three.js 0.187 (MIT), bundled with esbuild 0.28 into one local file | Latest Three.js; no CDN, works offline. Falls back to a flat picture if WebGL is missing. Rebuild with `scripts/build_3d.sh` (Node needed only for that) |
 | Web UI | Plain HTML, CSS and JavaScript, inline SVG chart | No build step; works offline; easy to read and change |
 | Tests | pytest, FastAPI TestClient | Simple and standard |
 | Screenshots (dev only) | Playwright | Checks the UI visually, headless |
